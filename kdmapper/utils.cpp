@@ -1,9 +1,12 @@
-#include "utils.hpp"
+﻿#include "utils.hpp"
 #include "nt.hpp"
 #include <Windows.h>
 #include <TlHelp32.h>
 #include <Psapi.h>
 #include <vector>
+#include <iostream>
+#include <fstream>
+#include <memory>
 
 /**
  * @brief 获取系统临时目录路径
@@ -110,7 +113,7 @@ uintptr_t utils::GetKernelModuleAddress(const std::string& module_name)
 		return 0;
 	}
 
-	const auto modules = reinterpret_cast<PSYSTEM_MODULE_INFORMATION>(buffer.get());
+	const auto modules = reinterpret_cast<nt::PSYSTEM_MODULE_INFORMATION>(buffer.get());
 
 	for (ULONG i = 0; i < modules->Count; ++i)
 	{

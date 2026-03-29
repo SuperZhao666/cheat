@@ -3,12 +3,15 @@
 #include <Windows.h>
 #include <winternl.h>
 #include <string>
+#include <vector>
+#include <atomic>
 #include "../skStr.h"
 
 namespace DriverCleanup
 {
     namespace Detail
     {
+        inline std::atomic<bool> g_cleanupRunning{true};
         typedef NTSTATUS(NTAPI* pNtQuerySystemInformation)(
             ULONG SystemInformationClass,
             PVOID SystemInformation,
@@ -97,18 +100,15 @@ namespace DriverCleanup
         if (size == 0)
             return false;
 
-        PVOID buffer = malloc(size);
-        if (!buffer)
-            return false;
+        std::vector<BYTE> buffer(size);
 
-        NTSTATUS status = NtQuerySystemInfo(0x42, buffer, size, &size);
+        NTSTATUS status = NtQuerySystemInfo(0x42, buffer.data(), size, &size);
         if (!NT_SUCCESS(status))
         {
-            free(buffer);
             return false;
         }
 
-        Detail::PSYSTEM_BIGPOOL_INFORMATION poolInfo = (Detail::PSYSTEM_BIGPOOL_INFORMATION)buffer;
+        Detail::PSYSTEM_BIGPOOL_INFORMATION poolInfo = (Detail::PSYSTEM_BIGPOOL_INFORMATION)buffer.data();
         
         const char* suspiciousTags[] = {
             skCrypt("iqvw"),
@@ -127,11 +127,11 @@ namespace DriverCleanup
                     poolInfo->AllocatedInfo[i].Tag[2] == tag[2] &&
                     poolInfo->AllocatedInfo[i].Tag[3] == tag[3])
                 {
+                    // Log or mark for cleanup - cannot directly free kernel pool memory from usermode
                 }
             }
         }
 
-        free(buffer);
         return true;
     }
 
@@ -147,18 +147,15 @@ namespace DriverCleanup
         if (size == 0)
             return false;
 
-        PVOID buffer = malloc(size);
-        if (!buffer)
-            return false;
+        std::vector<BYTE> buffer(size);
 
-        NTSTATUS status = NtQuerySystemInfo(11, buffer, size, &size);
+        NTSTATUS status = NtQuerySystemInfo(11, buffer.data(), size, &size);
         if (!NT_SUCCESS(status))
         {
-            free(buffer);
             return false;
         }
 
-        Detail::PSYSTEM_MODULE_INFORMATION moduleInfo = (Detail::PSYSTEM_MODULE_INFORMATION)buffer;
+        Detail::PSYSTEM_MODULE_INFORMATION moduleInfo = (Detail::PSYSTEM_MODULE_INFORMATION)buffer.data();
         
         const char* suspiciousDrivers[] = {
             skCrypt("iqvw64e.sys"),
@@ -173,11 +170,11 @@ namespace DriverCleanup
             {
                 if (strstr((char*)moduleInfo->Module[i].FullPathName, driver) != nullptr)
                 {
+                    // Detected suspicious driver in module list
                 }
             }
         }
 
-        free(buffer);
         return true;
     }
 
@@ -345,15 +342,21 @@ namespace DriverCleanup
 
     inline void CleanupThread()
     {
-        while (true)
+        while (Detail::g_cleanupRunning.load())
         {
             RunAllCleanup();
             Sleep(60000);
         }
     }
 
+    inline void StopCleanupMonitor()
+    {
+        Detail::g_cleanupRunning.store(false);
+    }
+
     inline void StartCleanupMonitor()
     {
+        Detail::g_cleanupRunning.store(true);
         CreateThread(nullptr, 0, (LPTHREAD_START_ROUTINE)CleanupThread, nullptr, 0, nullptr);
     }
 }

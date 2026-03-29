@@ -4,145 +4,140 @@
 #include <d3d9types.h>
 #include <vector>
 #include "../Driver/driver.hpp"
-#include <ctype.h>
+#include <cctype>
 #include <iostream>
-#define M_PI 3.14159265358979323846264338327950288419716939937510
-#define RadianToURotation 180 / M_PI
+#include <cmath>
+#include "../Core/ThreadSafeContainer.hpp"
 
 namespace UE4Structs
 {
-	// UE4 动态数组模板类
-	template<class T>
-	class TArray
-	{
-	public:
+constexpr double M_PI = 3.14159265358979323846264338327950288419716939937510;
+constexpr double RadianToURotation = 180.0 / M_PI;
 
-		int Num() const
-		{
-			return ArrayNum;
-		};
+template<class T>
+class TArray
+{
+public:
+    int Num() const
+    {
+        return ArrayNum;
+    }
 
-		uint32_t Max() const
-		{
-			return ArrayMax;
-		};
+    uint32_t Max() const
+    {
+        return ArrayMax;
+    }
 
-		T& operator[](uint32_t i) const
-		{
-			return AllocatorInstance[i];
-		};
+    T& operator[](uint32_t i) const
+    {
+        return AllocatorInstance[i];
+    }
 
-		T& operator[](uint32_t i)
-		{
-			return AllocatorInstance[i];
-		};
+    T& operator[](uint32_t i)
+    {
+        return AllocatorInstance[i];
+    }
 
-		bool IsValidIndex(uint32_t i) const
-		{
-			return i < Num();
-		}
+    bool IsValidIndex(uint32_t i) const
+    {
+        return i < static_cast<uint32_t>(Num());
+    }
 
-		T* AllocatorInstance;
-		uint32_t ArrayNum;
-		uint32_t ArrayMax;
-	};
+    T* AllocatorInstance;
+    uint32_t ArrayNum;
+    uint32_t ArrayMax;
+};
 
-	// 缓存队伍颜色枚举
 	enum class ECachedTeamColor {
-		CachedTeamColor_Invalid = 0,    // 无效
-		CachedTeamColor_Friendly = 1,   // 友方
-		CachedTeamColor_Enemy = 2,      // 敌方
-		CachedTeamColor_Absolute = 3,   // 绝对
+		CachedTeamColor_Invalid = 0,
+		CachedTeamColor_Friendly = 1,
+		CachedTeamColor_Enemy = 2,
+		CachedTeamColor_Absolute = 3,
 		CachedTeamColor_MAX = 4
 	};
 
-	// 瓦罗兰特生命值结构
 	struct ValorantHp {
-		float hp;          // 当前生命值
-		float maxHp;       // 最大生命值
-		float shield;      // 护盾值
-		float maxShield;   // 最大护盾值
+		float hp;
+		float maxHp;
+		float shield;
+		float maxShield;
 	};
 
-	// UE4 文本结构
 	struct FText
 	{
 		char _padding_[0x18];
-		PWCHAR Name;       // 文本内容
-		DWORD Length;      // 文本长度
+		PWCHAR Name;
+		DWORD Length;
 	};
 
-	// 装备状态枚举
 	enum class EAresEquippableState
 	{
-		Unknown = 0,       // 未知
-		Idle = 1,          // 空闲
-		Equipping = 2,     // 装备中
-		Inspecting = 3,    // 检视中
-		Attacking = 4,     // 攻击中
-		Firing = 5,        // 射击中
-		Reloading = 6,     // 换弹中
-		ADS_Idle = 7,      // 开镜空闲
-		ADS_Firing = 8,    // 开镜射击
+		Unknown = 0,
+		Idle = 1,
+		Equipping = 2,
+		Inspecting = 3,
+		Attacking = 4,
+		Firing = 5,
+		Reloading = 6,
+		ADS_Idle = 7,
+		ADS_Firing = 8,
 		Count = 9,
 		EAresEquippableState_MAX = 10,
 	};
 
-	// 炸弹点位枚举
 	enum class BombSiteEnum
 	{
-		NewEnumerator0 = 0,  // A点
-		NewEnumerator1 = 1,  // B点
-		NewEnumerator2 = 2,  // C点
+		NewEnumerator0 = 0,
+		NewEnumerator1 = 1,
+		NewEnumerator2 = 2,
 		BombSiteEnum_MAX = 3,
 	};
 
-	// FName 条目句柄
 	struct FNameEntryHandle {
-		uint16_t bIsWide : 1;   // 是否宽字符
-		uint16_t Len : 15;      // 长度
+		uint16_t bIsWide : 1;
+		uint16_t Len : 15;
 	};
 
-	// FName 条目
 	struct FNameEntry {
-
 		int32_t ComparisonId;
 		FNameEntryHandle Header;
-		union
-		{
-			char    AnsiName[1024];     // ANSI 名称
-			wchar_t    WideName[1024];  // 宽字符名称
-		};
-
+		char    AnsiName[1024];
+		wchar_t WideName[1024];
 
 		wchar_t const* GetWideName() const { return WideName; }
 		char const* GetAnsiName() const { return AnsiName; }
 		bool IsWide() const { return Header.bIsWide; }
 	};
 
-	// 瓦罗兰特实体结构
-	typedef struct _ValEntity {
-		uintptr_t Actor;           // Actor 地址
-		uintptr_t mesh;            // 网格地址
-		uintptr_t bone_array;      // 骨骼数组
-		uintptr_t root_component;  // 根组件
-	}ValEntity;
-	inline std::vector<ValEntity> ValList;
+	struct ValEntity {
+		uintptr_t Actor;
+		uintptr_t mesh;
+		uintptr_t bone_array;
+		uintptr_t root_component;
+	};
+	
+	// FIX: 【线程安全】使用线程安全容器替代裸vector
+	inline Core::ThreadSafeVector<ValEntity>& GetValList() {
+		static Core::ThreadSafeVector<ValEntity> ValList;
+		return ValList;
+	}
 
-	// 瓦罗兰特实体结构2 (用于物品/炸弹)
-	typedef struct _ValEntity2 {
-		uint64_t Actor;            // Actor 地址
-		bool aspike;               // 是否为爆能器
-	}ValEntity2;
-	inline std::vector<ValEntity2> ValList2;
+	struct ValEntity2 {
+		uint64_t Actor;
+		bool aspike;
+	};
+	
+	// FIX: 【线程安全】使用线程安全容器替代裸vector
+	inline Core::ThreadSafeVector<ValEntity2>& GetValList2() {
+		static Core::ThreadSafeVector<ValEntity2> ValList2;
+		return ValList2;
+	}
 
-	// 二维向量
 	struct Vector2 {
 		float x;
 		float y;
 	};
 
-	// 三维向量类
 	class Vector3 {
 	public:
 		Vector3() : x(0.f), y(0.f), z(0.f) {}
@@ -153,12 +148,10 @@ namespace UE4Structs
 		float y;
 		float z;
 
-		// 点积
 		inline float Dot(Vector3 v) {
 			return x * v.x + y * v.y + z * v.z;
 		}
 
-		// 距离计算
 		inline float Distance(Vector3 v) {
 			return float(sqrtf(powf(v.x - x, 2.0) + powf(v.y - y, 2.0) + powf(v.z - z, 2.0)));
 		}
@@ -175,17 +168,14 @@ namespace UE4Structs
 			return Vector3(x - v.x, y - v.y, z - v.z);
 		}
 
-		// 向量长度
 		inline float Length() {
 			return sqrtf((x * x) + (y * y) + (z * z));
 		}
 
-		// 二维长度
 		inline float Length2D() {
 			return sqrtf((x * x) + (y * y));
 		}
 
-		// 角度钳制
 		Vector3 Clamp()
 		{
 			Vector3 clamped = { x, y, 0 };
@@ -200,7 +190,6 @@ namespace UE4Structs
 			return clamped;
 		}
 
-		// 转换为旋转器
 		Vector3 ToRotator()
 		{
 			Vector3 rotator;
@@ -212,12 +201,10 @@ namespace UE4Structs
 			return rotator;
 		}
 
-		// 向量模长
 		__forceinline float Magnitude() const {
 			return sqrtf(x * x + y * y + z * z);
 		}
 
-		// 向量归一化
 		__forceinline Vector3 Normalize() {
 			Vector3 vector;
 			float length = this->Magnitude();
@@ -235,7 +222,6 @@ namespace UE4Structs
 		}
 	};
 
-	// UE4 三维向量
 	class FVector {
 	public:
 		FVector() : x(0.f), y(0.f), z(0.f) {}
@@ -246,12 +232,10 @@ namespace UE4Structs
 		float y;
 		float z;
 
-		// 点积
 		inline float Dot(FVector v) {
 			return x * v.x + y * v.y + z * v.z;
 		}
 
-		// 距离计算
 		inline float Distance(FVector v) {
 			return float(sqrtf(powf(v.x - x, 2.0) + powf(v.y - y, 2.0) + powf(v.z - z, 2.0)));
 		}
@@ -281,19 +265,30 @@ namespace UE4Structs
 			z -= v.z;
 			return *this;
 		}
+		FVector Clamp()
+		{
+			FVector clamped = { x, y, 0 };
+			while (clamped.y < -180.0f)
+				clamped.y += 360.0f;
+			while (clamped.y > 180.0f)
+				clamped.y -= 360.0f;
+			while (clamped.x < -180.0f)
+				clamped.x += 360.0f;
+			while (clamped.x > 180.0f)
+				clamped.x -= 360.0f;
+			return clamped;
+		}
 	};
 
-	// UE4 旋转器
 	class FRotator {
 	public:
 		FRotator() : Pitch(0.f), Yaw(0.f), Roll(0.f) {}
 		FRotator(float _x, float _y, float _z) : Pitch(_x), Yaw(_y), Roll(_z) {}
 		~FRotator() {}
-		float Pitch;  // 俯仰角
-		float Yaw;    // 偏航角
-		float Roll;   // 翻滚角
+		float Pitch;
+		float Yaw;
+		float Roll;
 
-		// 转换为向量
 		inline FVector ToVector()
 		{
 			float angle, sr, sp, sy, cr, cp, cy;
@@ -315,7 +310,6 @@ namespace UE4Structs
 
 	};
 
-	// 二维向量
 	struct FVector2D {
 	public:
 		float x;
@@ -337,22 +331,20 @@ namespace UE4Structs
 		}
 	};
 
-	// 目标结构
 	struct Target
 	{
-		uintptr_t entity;     // 实体地址
-		FVector headPos;      // 头部位置
-		float fovDist;        // 视野距离
+		uintptr_t entity;
+		FVector headPos;
+		float fovDist;
 
 		Target(uintptr_t e, FVector hp, float fd) : entity(e), headPos(hp), fovDist(fd) {}
 	};
 
-	// 生成旋转矩阵
-	D3DXMATRIX Matrix(FVector rot)
-	{
-		float radPitch = (rot.x * float(M_PI) / 180.f);
-		float radYaw = (rot.y * float(M_PI) / 180.f);
-		float radRoll = (rot.z * float(M_PI) / 180.f);
+	inline D3DMATRIX Matrix(FVector rot)
+{
+    float radPitch = (rot.x * static_cast<float>(M_PI) / 180.f);
+    float radYaw = (rot.y * static_cast<float>(M_PI) / 180.f);
+    float radRoll = (rot.z * static_cast<float>(M_PI) / 180.f);
 
 		float SP = sinf(radPitch);
 		float CP = cosf(radPitch);
@@ -385,7 +377,6 @@ namespace UE4Structs
 		return matrix;
 	}
 
-	// 四元数
 	struct FQuat
 	{
 		float x;
@@ -394,16 +385,14 @@ namespace UE4Structs
 		float w;
 	};
 
-	// 变换结构
 	struct FTransform
 	{
-		FQuat rot;              // 旋转
-		FVector translation;    // 平移
+		FQuat rot;
+		FVector translation;
 		char pad[4];
-		FVector scale;          // 缩放
+		FVector scale;
 		char pad1[4];
 
-		// 转换为带缩放的矩阵
 		D3DMATRIX ToMatrixWithScale()
 		{
 			D3DMATRIX m;
@@ -446,7 +435,6 @@ namespace UE4Structs
 		}
 	};
 
-	// 矩阵乘法
 	D3DMATRIX MatrixMultiplication(D3DMATRIX pM1, D3DMATRIX pM2)
 	{
 		D3DMATRIX pOut;
@@ -470,21 +458,18 @@ namespace UE4Structs
 		return pOut;
 	}
 
-	// 最小视图信息 (相机视角)
 	struct FMinimalViewInfo {
-		FVector Location;  // 相机位置
-		FVector Rotation;  // 相机旋转
-		float FOV;         // 视野角度
+		FVector Location;
+		FVector Rotation;
+		float FOV;
 	};
 
-	// 相机缓存条目
 	struct FCameraCacheEntry {
-		float Timestamp;               // 时间戳
-		char pad_4[0xc];               // 填充
-		struct FMinimalViewInfo POV;   // 视角信息
+		float Timestamp;
+		char pad_4[0xc];
+		struct FMinimalViewInfo POV;
 	};
 
-	// 另一种动态数组模板
 	template<class T>
 	class TArrayDrink {
 
@@ -505,121 +490,129 @@ namespace UE4Structs
 	};
 }
 
-// 颜色结构
 namespace ColorStructs
 {
 
 	typedef struct
 	{
-		DWORD R;  // 红
-		DWORD G;  // 绿
-		DWORD B;  // 蓝
-		DWORD A;  // 透明度
+		DWORD R;
+		DWORD G;
+		DWORD B;
+		DWORD A;
 	}RGBA;
 
-	// 预定义颜色类
 	class Color
-	{
-	public:
-		RGBA red = { 255,0,0,255 };              // 红色
-		RGBA Magenta = { 255,0,255,255 };        // 洋红
-		RGBA yellow = { 255,255,0,255 };         // 黄色
-		RGBA grayblue = { 128,128,255,255 };     // 灰蓝
-		RGBA green = { 128,224,0,255 };          // 绿色
-		RGBA darkgreen = { 0,224,128,255 };      // 深绿
-		RGBA brown = { 192,96,0,255 };           // 棕色
-		RGBA pink = { 255,168,255,255 };         // 粉色
-		RGBA DarkYellow = { 216,216,0,255 };     // 深黄
-		RGBA SilverWhite = { 236,236,236,255 };  // 银白
-		RGBA purple = { 144,0,255,255 };         // 紫色
-		RGBA Navy = { 88,48,224,255 };           // 海军蓝
-		RGBA skyblue = { 0,136,255,255 };        // 天蓝
-		RGBA graygreen = { 128,160,128,255 };    // 灰绿
-		RGBA blue = { 0,96,192,255 };            // 蓝色
-		RGBA orange = { 255,128,0,255 };         // 橙色
-		RGBA peachred = { 255,80,128,255 };      // 桃红
-		RGBA reds = { 255,128,192,255 };         // 浅红
-		RGBA darkgray = { 96,96,96,255 };        // 深灰
-		RGBA Navys = { 0,0,128,255 };            // 深海军蓝
-		RGBA darkgreens = { 0,128,0,255 };       // 深绿
-		RGBA darkblue = { 0,128,128,255 };       // 深蓝
-		RGBA redbrown = { 128,0,0,255 };         // 红棕
-		RGBA purplered = { 128,0,128,255 };      // 紫红
-		RGBA greens = { 25,255,25,140 };         // 亮绿
-		RGBA envy = { 0,255,255,255 };           // 青色
-		RGBA black = { 0,0,0,255 };              // 黑色
-		RGBA neger = { 215, 240, 180, 255 };
-		RGBA negernot = { 222, 180, 200, 255 };
-		RGBA gray = { 128,128,128,255 };         // 灰色
-		RGBA white = { 255,255,255,255 };        // 白色
-		RGBA blues = { 30,144,255,255 };         // 道奇蓝
-		RGBA lightblue = { 135,206,250,255 };    // 浅蓝
-		RGBA Scarlet = { 220, 20, 60, 160 };     // 猩红
-		RGBA white_ = { 255,255,255,200 };
-		RGBA gray_ = { 128,128,128,200 };
-		RGBA black_ = { 0,0,0,200 };
-		RGBA red_ = { 255,0,0,200 };
-		RGBA Magenta_ = { 255,0,255,200 };
-		RGBA yellow_ = { 255,255,0,200 };
-		RGBA grayblue_ = { 128,128,255,200 };
-		RGBA green_ = { 128,224,0,200 };
-		RGBA darkgreen_ = { 0,224,128,200 };
-		RGBA brown_ = { 192,96,0,200 };
-		RGBA pink_ = { 255,168,255,200 };
-		RGBA darkyellow_ = { 216,216,0,200 };
-		RGBA silverwhite_ = { 236,236,236,200 };
-		RGBA purple_ = { 144,0,255,200 };
-		RGBA Blue_ = { 88,48,224,200 };
-		RGBA skyblue_ = { 0,136,255,200 };
-		RGBA graygreen_ = { 128,160,128,200 };
-		RGBA blue_ = { 0,96,192,200 };
-		RGBA orange_ = { 255,128,0,200 };
-		RGBA pinks_ = { 255,80,128,200 };
-		RGBA Fuhong_ = { 255,128,192,200 };
-		RGBA darkgray_ = { 96,96,96,200 };
-		RGBA Navy_ = { 0,0,128,200 };
-		RGBA darkgreens_ = { 0,128,0,200 };
-		RGBA darkblue_ = { 0,128,128,200 };
-		RGBA redbrown_ = { 128,0,0,200 };
-		RGBA purplered_ = { 128,0,128,200 };
-		RGBA greens_ = { 0,255,0,200 };
-		RGBA envy_ = { 0,255,255,200 };
+{
+public:
+    RGBA red = { 255,0,0,255 };
+    RGBA Magenta = { 255,0,255,255 };
+    RGBA yellow = { 255,255,0,255 };
+    RGBA grayblue = { 128,128,255,255 };
+    RGBA green = { 128,224,0,255 };
+    RGBA darkgreen = { 0,224,128,255 };
+    RGBA brown = { 192,96,0,255 };
+    RGBA pink = { 255,168,255,255 };
+    RGBA DarkYellow = { 216,216,0,255 };
+    RGBA SilverWhite = { 236,236,236,255 };
+    RGBA purple = { 144,0,255,255 };
+    RGBA Navy = { 88,48,224,255 };
+    RGBA skyblue = { 0,136,255,255 };
+    RGBA graygreen = { 128,160,128,255 };
+    RGBA blue = { 0,96,192,255 };
+    RGBA orange = { 255,128,0,255 };
+    RGBA peachred = { 255,80,128,255 };
+    RGBA reds = { 255,128,192,255 };
+    RGBA darkgray = { 96,96,96,255 };
+    RGBA Navys = { 0,0,128,255 };
+    RGBA darkgreens = { 0,128,0,255 };
+    RGBA darkblue = { 0,128,128,255 };
+    RGBA redbrown = { 128,0,0,255 };
+    RGBA purplered = { 128,0,128,255 };
+    RGBA greens = { 25,255,25,140 };
+    RGBA envy = { 0,255,255,255 };
+    RGBA black = { 0,0,0,255 };
+    RGBA neger = { 215, 240, 180, 255 };
+    RGBA negernot = { 222, 180, 200, 255 };
+    RGBA gray = { 128,128,128,255 };
+    RGBA white = { 255,255,255,255 };
+    RGBA blues = { 30,144,255,255 };
+    RGBA lightblue = { 135,206,250,255 };
+    RGBA Scarlet = { 220, 20, 60, 160 };
+    RGBA white_ = { 255,255,255,200 };
+    RGBA gray_ = { 128,128,128,200 };
+    RGBA black_ = { 0,0,0,200 };
+    RGBA red_ = { 255,0,0,200 };
+    RGBA Magenta_ = { 255,0,255,200 };
+    RGBA yellow_ = { 255,255,0,200 };
+    RGBA grayblue_ = { 128,128,255,200 };
+    RGBA green_ = { 128,224,0,200 };
+    RGBA darkgreen_ = { 0,224,128,200 };
+    RGBA brown_ = { 192,96,0,200 };
+    RGBA pink_ = { 255,168,255,200 };
+    RGBA darkyellow_ = { 216,216,0,200 };
+    RGBA silverwhite_ = { 236,236,236,200 };
+    RGBA purple_ = { 144,0,255,200 };
+    RGBA Blue_ = { 88,48,224,200 };
+    RGBA skyblue_ = { 0,136,255,200 };
+    RGBA graygreen_ = { 128,160,128,200 };
+    RGBA blue_ = { 0,96,192,200 };
+    RGBA orange_ = { 255,128,0,200 };
+    RGBA pinks_ = { 255,80,128,200 };
+    RGBA Fuhong_ = { 255,128,192,200 };
+    RGBA darkgray_ = { 96,96,96,200 };
+    RGBA Navy_ = { 0,0,128,200 };
+    RGBA darkgreens_ = { 0,128,0,200 };
+    RGBA darkblue_ = { 0,128,128,200 };
+    RGBA redbrown_ = { 128,0,0,200 };
+    RGBA purplered_ = { 128,0,128,200 };
+    RGBA greens_ = { 0,255,0,200 };
+    RGBA envy_ = { 0,255,255,200 };
 
-		RGBA glassblack = { 0, 0, 0, 160 };      // 玻璃黑
-		RGBA GlassBlue = { 65,105,225,80 };      // 玻璃蓝
-		RGBA glassyellow = { 255,255,0,160 };    // 玻璃黄
-		RGBA glass = { 200,200,200,60 };         // 玻璃效果
+    RGBA glassblack = { 0, 0, 0, 160 };
+    RGBA GlassBlue = { 65,105,225,80 };
+    RGBA glassyellow = { 255,255,0,160 };
+    RGBA glass = { 200,200,200,60 };
 
-		RGBA filled = { 0, 0, 0, 150 };          // 填充色
+    RGBA filled = { 0, 0, 0, 150 };
 
-		RGBA Plum = { 221,160,221,160 };         // 梅红
+    RGBA Plum = { 221,160,221,160 };
+};
 
-	};
-	inline Color Col;
+// FIX: 【ODR违规-跨模块静态变量定义】使用inline避免ODR违规，确保跨模块单一定义
+inline Color Col;
 }
 
 namespace Camera
 {
-	inline FVector CameraLocation(0, 0, 0);
-	inline FVector CameraRotation(0, 0, 0);
-	inline float FOV;
+    inline UE4Structs::FVector CameraLocation;
+    inline UE4Structs::FVector CameraRotation;
+    inline float FOV;
 }
 
-namespace Globals
+namespace GameGlobals
 {
-	inline uintptr_t PlayerController;
-	inline uintptr_t PlayerCameraManager;
-	inline uintptr_t LocalPlayer;
-	inline int MyTeamID;
-	inline uintptr_t MyUniqueID;
-	inline FVector MyRelativeLocation;
+    inline uintptr_t PlayerController = 0;
+    inline uintptr_t PlayerCameraManager = 0;
+    inline uintptr_t LocalPlayer = 0;
+    inline int MyTeamID = 0;
+    inline uintptr_t MyUniqueID = 0;
+    inline UE4Structs::FVector MyRelativeLocation;
 }
 
-inline GWorld* UWorld;
-inline GGameInstance* UGameInstance;
-inline GLocalPlayer* ULocalPlayer;
-inline GPlayerController* APlayerController;
-inline GPawn* APawn;
-inline GPrivatePawn* APrivatePawn;
-inline GULevel* ULevel;
-inline GUSkeletalMeshComponent* USkeletalMeshComponent;
+class GWorld;
+class GGameInstance;
+class GLocalPlayer;
+class GPlayerController;
+class GPawn;
+class GPrivatePawn;
+class GULevel;
+class GUSkeletalMeshComponent;
+
+inline GWorld* UWorld = nullptr;
+inline GGameInstance* UGameInstance = nullptr;
+inline GLocalPlayer* ULocalPlayer = nullptr;
+inline GPlayerController* APlayerController = nullptr;
+inline GPawn* APawn = nullptr;
+inline GPrivatePawn* APrivatePawn = nullptr;
+inline GULevel* ULevel = nullptr;
+inline GUSkeletalMeshComponent* USkeletalMeshComponent = nullptr;

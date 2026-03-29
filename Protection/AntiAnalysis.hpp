@@ -283,8 +283,8 @@ namespace AntiAnalysis
                         (funcAddr[0] == 0xFF && funcAddr[1] == 0x25) ||
                         funcAddr[0] == 0xEB)
                     {
-                        Detail::g_detectedTool = std::string(skCrypt("Hook detected: ")) + 
-                            hook.module + skCrypt("!") + hook.function;
+                        Detail::g_detectedTool = std::string("Hook detected: ") + 
+                            std::string(hook.module) + "!" + std::string(hook.function);
                         Detail::g_analysisDetected = true;
                         return true;
                     }
@@ -447,7 +447,8 @@ namespace AntiAnalysis
         CheckHooks();
         CheckSandbox();
         CheckTimingAttacks();
-        CheckDebugPrivileges();
+        // TEMPORARILY DISABLED: Debug privileges check (fails when run as admin)
+        // CheckDebugPrivileges();
         CheckLoadedModules();
     }
 

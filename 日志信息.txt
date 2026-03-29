@@ -1,0 +1,339 @@
+﻿========================================
+    Kernel Driver Loader - Starting
+========================================
+[INFO] This program requires Administrator privileges!
+[INFO] Test Signing Mode status will be checked...
+
+[STEP 1] Loading vulnerable Intel driver (iqvw64e.sys)...
+[STEP 1] This driver has a valid signature and can be loaded normally.
+[Driver] Step 1: Checking if driver already loaded...
+[Driver] WARNING: Device\Nal is already occupied.
+[Driver] Driver appears to be already loaded from previous run
+[Driver] Attempting to connect to existing driver...
+[Driver] SUCCESS: Connected to existing driver!
+[STEP 1] SUCCESS: Vulnerable driver loaded!
+
+[STEP 2] Mapping custom driver into kernel memory...
+[STEP 2] Driver data size: 7680 bytes
+[STEP 2] Using kdmapper technique to bypass signature verification...
+[+] [CallKernelFunction] Getting ntdll handle...
+[CallKernelFunction] Getting NtAddAtom...
+[CallKernelFunction] Getting kernel NtAddAtom address...
+[CallKernelFunction] kernel_NtAddAtom: 0xfffff806b31c12c0
+[CallKernelFunction] Reading original bytes...
+[CallKernelFunction] Writing hook...
+[CallKernelFunction] Calling kernel function...
+[CallKernelFunction] Restoring original bytes...
+[CallKernelFunction] Getting ntdll handle...
+[CallKernelFunction] Getting NtAddAtom...
+[CallKernelFunction] Getting kernel NtAddAtom address...
+[CallKernelFunction] kernel_NtAddAtom: 0xfffff806b31c12c0
+[CallKernelFunction] Reading original bytes...
+[CallKernelFunction] Writing hook...
+[CallKernelFunction] Calling kernel function...
+[CallKernelFunction] Restoring original bytes...
+[STEP 2] MapDriver result: SUCCESS
+
+[STEP 3] Clearing driver loading traces...
+[STEP 3.1] Clearing MmUnloadedDrivers list...
+[STEP 3.1] MmUnloadedDrivers: SKIPPED (already clean)
+[STEP 3.2] Clearing KernelHashBucketList...
+[ClearKernelHashBucketList] Step 1: Getting ci.dll address...
+[ClearKernelHashBucketList] ci.dll found at: 0xfffff80644d80000
+[ClearKernelHashBucketList] Step 2: Searching for g_KernelHashBucketList pattern...
+[FindPatternAtKernel] Reading 598021 bytes from 0xfffff80644dd1000
+[FindPatternAtKernel] Read complete, searching pattern...
+[FindPatternAtKernel] Pattern found at: 0xfffff80644df705b
+[ClearKernelHashBucketList] Pattern found at: 0xfffff80644df705b
+[FindPatternAtKernel] Reading 50 bytes from 0xfffff80644df7029
+[FindPatternAtKernel] Read complete, searching pattern...
+[FindPatternAtKernel] Pattern found at: 0xfffff80644df7032
+[ClearKernelHashBucketList] g_HashCacheLock pattern found at: 0xfffff80644df7032
+[ClearKernelHashBucketList] Step 3: Resolving addresses...
+[ClearKernelHashBucketList] Resolving g_KernelHashBucketList from sig=0xfffff80644df705b
+[ResolveRelativeAddress] Instruction=0xfffff80644df705b
+[ResolveRelativeAddress] OffsetOffset=3, InstructionSize=7
+[ResolveRelativeAddress] Reading offset from kernel 0xfffff80644df705e
+[ResolveRelativeAddress] RipOffset=450606
+[ResolveRelativeAddress] ResolvedAddr=0xfffff80644e65090
+[ClearKernelHashBucketList] g_KernelHashBucketList resolved: 0xFFFFF80644E65090
+[ClearKernelHashBucketList] Resolving g_HashCacheLock from sig2=0xfffff80644df7032
+[ResolveRelativeAddress] Instruction=0xfffff80644df7032
+[ResolveRelativeAddress] OffsetOffset=3, InstructionSize=7
+[ResolveRelativeAddress] Reading offset from kernel 0xfffff80644df7035
+[ResolveRelativeAddress] RipOffset=-209081
+[ResolveRelativeAddress] ResolvedAddr=0xfffff80644dc3f80
+[ClearKernelHashBucketList] g_HashCacheLock resolved: 0xFFFFF80644DC3F80
+[ClearKernelHashBucketList] g_KernelHashBucketList: 0xFFFFF80644E65090
+[ClearKernelHashBucketList] g_HashCacheLock: 0xFFFFF80644DC3F80
+[ClearKernelHashBucketList] Step 4: Acquiring lock...
+[ExAcquireResourceExclusiveLite] Getting kernel export...
+[ExAcquireResourceExclusiveLite] Export found at: 0xfffff806b2c769c0
+[ExAcquireResourceExclusiveLite] Calling kernel function...
+[CallKernelFunction] Getting ntdll handle...
+[CallKernelFunction] Getting NtAddAtom...
+[CallKernelFunction] Getting kernel NtAddAtom address...
+[CallKernelFunction] kernel_NtAddAtom: 0xfffff806b31c12c0
+[CallKernelFunction] Reading original bytes...
+[CallKernelFunction] Writing hook...
+[CallKernelFunction] Calling kernel function...
+[CallKernelFunction] Restoring original bytes...
+[ExAcquireResourceExclusiveLite] Result: SUCCESS
+[ClearKernelHashBucketList] Lock acquired successfully
+[CallKernelFunction] Getting ntdll handle...
+[CallKernelFunction] Getting NtAddAtom...
+[CallKernelFunction] Getting kernel NtAddAtom address...
+[CallKernelFunction] kernel_NtAddAtom: 0xfffff806b31c12c0
+[CallKernelFunction] Reading original bytes...
+[CallKernelFunction] Writing hook...
+[CallKernelFunction] Calling kernel function...
+[CallKernelFunction] Restoring original bytes...
+[STEP 3.2] KernelHashBucketList: SKIPPED
+[STEP 3.3] Clearing PiDDBCacheTable...
+[FindPatternAtKernel] Reading 4543032 bytes from 0xfffff806b30f5000
+[FindPatternAtKernel] Read complete, searching pattern...
+[FindPatternAtKernel] Pattern not found
+[FindPatternAtKernel] Reading 4543032 bytes from 0xfffff806b30f5000
+[FindPatternAtKernel] Read complete, searching pattern...
+[FindPatternAtKernel] Pattern not found
+[FindPatternAtKernel] Reading 4543032 bytes from 0xfffff806b30f5000
+[FindPatternAtKernel] Read complete, searching pattern...
+[FindPatternAtKernel] Pattern not found
+[FindPatternAtKernel] Reading 4543032 bytes from 0xfffff806b30f5000
+[FindPatternAtKernel] Read complete, searching pattern...
+[FindPatternAtKernel] Pattern found at: 0xfffff806b33c7d05
+[STEP 3.3] PiDDBCacheTable: SKIPPED
+[STEP 3] Trace clearing completed
+
+请按任意键继续. . .
+[STEP 4] Unloading vulnerable driver...
+[STEP 4] Vulnerable driver unloaded
+
+[SUCCESS] Custom driver mapped successfully!
+请按任意键继续. . .
+[STEP 5] Establishing driver communication...
+[STEP 5] Searching for driver interface...
+[STEP 5] SUCCESS: Driver communication established!
+请按任意键继续. . .
+[STEP 6] Waiting for game process...
+[STEP 6] Target process: VALORANT-Win64-Shipping.exe
+[STEP 6] Please start the game if not already running...
+[STEP 6] Waiting for game window... (0s)
+[STEP 6] Waiting for game process...
+[STEP 6] Target process: VALORANT-Win64-Shipping.exe
+[STEP 6] Please start the game if not already running...
+[STEP 6] Waiting for game window... (0s)
+[STEP 6] Waiting for game process...
+[STEP 6] Target process: VALORANT-Win64-Shipping.exe
+[STEP 6] Please start the game if not already running...
+[STEP 6] Waiting for game window... (13s)
+[STEP 6] Game process found! PID: 3688
+
+[STEP 6] Game process found! PID: 3688
+
+[STEP 6] Game process found! PID: 3688
+
+[STEP 6] Game process found! PID: 3688
+
+[STEP 6] Game process found! PID: 3688
+
+[STEP 6] Game process found! PID: 3688
+
+[STEP 6] Game process found! PID: 3688
+
+[STEP 6] Game process found! PID: 3688
+[STEP 6] Waiting for game window... (14s)
+[STEP 6] Game process found! PID: 3688
+
+[STEP 6] Game process found! PID: 3688
+
+[STEP 6] Game process found! PID: 3688
+
+[STEP 6] Game process found! PID: 3688
+
+[STEP 6] Game process found! PID: 3688
+
+[STEP 6] Game process found! PID: 3688
+
+[STEP 6] Game process found! PID: 3688
+
+[STEP 6] Game process found! PID: 3688
+
+[STEP 6] Game process found! PID: 3688
+
+[STEP 6] Game process found! PID: 3688
+
+[STEP 6] Game process found! PID: 3688
+
+[STEP 6] Game process found! PID: 3688
+
+[STEP 6] Game process found! PID: 3688
+
+[STEP 6] Game process found! PID: 3688
+
+[STEP 6] Game process found! PID: 3688
+
+[STEP 6] Game process found! PID: 3688
+
+[STEP 6] Game process found! PID: 3688
+
+[STEP 6] Game process found! PID: 3688
+
+[STEP 6] Game process found! PID: 3688
+
+[STEP 6] Game process found! PID: 3688
+
+[STEP 6] Game process found! PID: 3688
+
+[STEP 6] Game process found! PID: 3688
+
+[STEP 6] Game process found! PID: 3688
+
+[STEP 6] Game process found! PID: 3688
+
+[STEP 6] Game process found! PID: 3688
+
+[STEP 6] Game process found! PID: 3688
+
+[STEP 6] Game process found! PID: 3688
+
+[STEP 6] Game process found! PID: 3688
+
+[STEP 6] Game process found! PID: 3688
+
+[STEP 6] Game process found! PID: 3688
+
+[STEP 6] Game process found! PID: 3688
+
+[STEP 6] Game process found! PID: 3688
+
+[STEP 6] Game process found! PID: 3688
+
+[STEP 6] Game process found! PID: 3688
+
+[STEP 6] Game process found! PID: 3688
+
+[STEP 6] Game process found! PID: 3688
+
+[STEP 6] Game process found! PID: 3688
+
+[STEP 6] Game process found! PID: 3688
+
+[STEP 6] Game process found! PID: 3688
+
+[STEP 6] Game process found! PID: 3688
+
+[STEP 6] Game process found! PID: 3688
+
+[STEP 6] Game process found! PID: 3688
+
+[STEP 6] Game process found! PID: 3688
+
+[STEP 6] Game process found! PID: 3688
+
+[STEP 6] Game process found! PID: 3688
+
+[STEP 6] Game process found! PID: 3688
+
+[STEP 6] Game process found! PID: 3688
+
+[STEP 6] Game process found! PID: 3688
+
+[STEP 6] Game process found! PID: 3688
+
+[STEP 6] Game process found! PID: 3688
+[STEP 6] Waiting for game window... (15s)
+[STEP 6] Game process found! PID: 3688
+
+[STEP 6] Game process found! PID: 3688
+
+[STEP 6] Game process found! PID: 3688
+
+[STEP 6] Game process found! PID: 3688
+
+[STEP 6] Game process found! PID: 3688
+
+[STEP 6] Game process found! PID: 3688
+
+[STEP 6] Game process found! PID: 3688
+
+[STEP 6] Game process found! PID: 3688
+
+[STEP 6] Game process found! PID: 3688
+
+[STEP 6] Game process found! PID: 3688
+
+[STEP 6] Game process found! PID: 3688
+
+[STEP 6] Game process found! PID: 3688
+
+[STEP 6] Game process found! PID: 3688
+
+[STEP 6] Game process found! PID: 3688
+
+[STEP 6] Game process found! PID: 3688
+
+[STEP 6] Game process found! PID: 3688
+
+[STEP 6] Game process found! PID: 3688
+
+[STEP 6] Game process found! PID: 3688
+
+[STEP 6] Game process found! PID: 3688
+
+[STEP 6] Game process found! PID: 3688
+
+[STEP 6] Game process found! PID: 3688
+
+[STEP 6] Game process found! PID: 3688
+
+[STEP 6] Game process found! PID: 3688
+
+[STEP 6] Game process found! PID: 3688
+
+[STEP 6] Game process found! PID: 3688
+
+[STEP 6] Game process found! PID: 3688
+
+[STEP 6] Game process found! PID: 3688
+
+[STEP 6] Game process found! PID: 3688
+
+[STEP 6] Game process found! PID: 3688
+
+[STEP 6] Game process found! PID: 3688
+
+[STEP 6] Game process found! PID: 3688
+
+[STEP 6] Game process found! PID: 3688
+
+[STEP 6] Game process found! PID: 3688
+
+[STEP 6] Game process found! PID: 3688
+
+[STEP 6] Game process found! PID: 3688
+
+[STEP 6] Game process found! PID: 3688
+
+[STEP 6] Game process found! PID: 3688
+[STEP 6] Game window found! HWND: 00000000000A04EC
+
+[STEP 6] SUCCESS: Game detected!
+[STEP 7] Initializing game memory access...
+[STEP 7] Process found in memory driver
+[STEP 7] Guarded region retrieved
+[STEP 7] Game image base found
+
+========================================
+    Initialization Complete!
+========================================
+[INFO] Menu Toggle Key: INSERT
+[INFO] Starting overlay window...
+
+[STEP 8] Overlay thread created successfully
+[STEP 8] Starting game cache thread...
+
+[SUCCESS] All systems initialized!
+[INFO] Press INSERT to toggle the menu
+
+Program ended. Press any key to exit...

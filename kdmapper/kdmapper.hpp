@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 #include <Windows.h>
 
@@ -45,16 +45,10 @@ namespace kdmapper
 	 * 4. 修复安全Cookie
 	 * 5. 调用驱动入口点
 	 * 
+	 * @param device_handle 设备句柄
 	 * @param data 驱动程序的原始字节数据
-	 * @param param1 传递给驱动入口点的第一个参数
-	 * @param param2 传递给驱动入口点的第二个参数
-	 * @param free 是否在驱动入口点返回后释放内存
-	 * @param destroyHeader 是否销毁PE头
-	 * @param mode 内存分配模式
-	 * @param PassAllocationAddressAsFirstParam 是否将分配地址作为第一个参数传递
-	 * @param callback 映射完成后的回调函数
-	 * @param exitCode 输出参数，驱动入口点返回值
-	 * @return ULONG64 分配的内核内存地址，失败返回0
+	 * @return true 映射成功
+	 * @return false 映射失败
 	 */
-	ULONG64 MapDriver(BYTE* data, ULONG64 param1 = 0, ULONG64 param2 = 0, bool free = false, bool destroyHeader = true, AllocationMode mode = AllocationMode::AllocatePool, bool PassAllocationAddressAsFirstParam = false, mapCallback callback = nullptr, NTSTATUS* exitCode = nullptr);
+	bool MapDriver(HANDLE device_handle, BYTE* data);
 }

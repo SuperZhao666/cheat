@@ -1,6 +1,15 @@
 #include "service.hpp"
 #include <Windows.h>
 #include <string>
+#include <iostream>
+
+#ifndef STATUS_SUCCESS
+#define STATUS_SUCCESS ((NTSTATUS)0x00000000L)
+#endif
+
+#ifndef STATUS_UNSUCCESSFUL
+#define STATUS_UNSUCCESSFUL ((NTSTATUS)0xC0000001L)
+#endif
 
 #include "utils.hpp"
 
@@ -99,6 +108,19 @@ NTSTATUS service::RegisterAndStart(const std::wstring& driver_path, const std::w
 		if (last_error != ERROR_SERVICE_ALREADY_RUNNING)
 		{
 			kdmLog(L"[-] Failed to start service: " << last_error << std::endl);
+			
+			// Detailed error explanation
+			std::cout << "[Service] Error code " << last_error << " means: ";
+			switch (last_error) {
+				case 193: std::cout << "ERROR_BAD_EXE_FORMAT - Driver file is corrupted or blocked by antivirus" << std::endl; break;
+				case 577: std::cout << "ERROR_INVALID_IMAGE_HASH - Driver signature verification failed" << std::endl; break;
+				case 1275: std::cout << "ERROR_DRIVER_BLOCKED - Driver is blocked by Windows" << std::endl; break;
+				case 1058: std::cout << "ERROR_SERVICE_DISABLED - Service is disabled" << std::endl; break;
+				case 1072: std::cout << "ERROR_SERVICE_MARKED_FOR_DELETE - Service marked for deletion" << std::endl; break;
+				case 1075: std::cout << "ERROR_DEPENDENCY_NOT_EXISTS - Dependency service does not exist" << std::endl; break;
+				default: std::cout << "Unknown error" << std::endl; break;
+			}
+			
 			DeleteService(service_handle);
 			CloseServiceHandle(service_handle);
 			CloseServiceHandle(sc_manager);

@@ -1,4 +1,4 @@
-#include "portable_executable.hpp"
+﻿#include "portable_executable.hpp"
 #include <Windows.h>
 
 /**

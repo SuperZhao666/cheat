@@ -9,30 +9,35 @@
 #include <iostream>
 #include <string>
 #include <functional>
+#include <mutex>
+#include <atomic>
 #include "../skStr.h"
 
 namespace Protection
 {
     namespace Detail
     {
-        inline bool g_initialized = false;
-        inline bool g_threatDetected = false;
+        inline std::atomic<bool> g_initialized{false};
+        inline std::atomic<bool> g_threatDetected{false};
         inline std::string g_threatInfo;
+        inline std::mutex g_threatMutex;
         inline HWND g_mainWindow = nullptr;
+        inline std::atomic<bool> g_running{true};
 
         inline void OnThreatDetected(const std::string& threat)
         {
-            g_threatDetected = true;
+            g_threatDetected.store(true);
+            std::lock_guard<std::mutex> lock(g_threatMutex);
             g_threatInfo = threat;
         }
 
         inline void ProtectionMonitorThread()
         {
-            while (true)
+            while (g_running.load())
             {
                 if (AntiDebug::IsDebugged())
                 {
-                    OnThreatDetected(skCrypt("Debugger detected"));
+                    OnThreatDetected(std::string("Debugger detected"));
                 }
 
                 if (AntiVM::IsVMDetected())
@@ -47,7 +52,7 @@ namespace Protection
 
                 if (MemoryProtection::IsTampered())
                 {
-                    OnThreatDetected(skCrypt("Memory tampering detected"));
+                    OnThreatDetected(std::string("Memory tampering detected"));
                 }
 
                 Sleep(1000);
@@ -62,28 +67,42 @@ namespace Protection
 
         Detail::g_mainWindow = mainWindow;
 
+        // TEMPORARILY DISABLED: VM Detection for testing
+        std::cout << "[Protection] VM detection DISABLED for testing" << std::endl;
+        /*
+        std::cout << "[Protection] Checking for VM..." << std::endl;
         if (AntiVM::IsRunningInVM())
         {
+            std::cout << "[Protection] VM detected!" << std::endl;
             Detail::OnThreatDetected(AntiVM::GetDetectedVM());
+            system("pause");
             return false;
         }
+        */
 
+        std::cout << "[Protection] Checking for analysis tools..." << std::endl;
         if (AntiAnalysis::IsUnderAnalysis())
         {
+            std::cout << "[Protection] Analysis tool detected!" << std::endl;
             Detail::OnThreatDetected(AntiAnalysis::GetDetectedTool());
+            system("pause");
             return false;
         }
 
+        std::cout << "[Protection] Starting anti-debug..." << std::endl;
         AntiDebug::Start();
 
+        std::cout << "[Protection] Initializing code protection..." << std::endl;
         MemoryProtection::InitializeCodeProtection();
         MemoryProtection::StartIntegrityMonitor();
 
+        std::cout << "[Protection] Starting behavior protection..." << std::endl;
         BehaviorProtection::StartBehaviorProtection(mainWindow);
 
         CreateThread(nullptr, 0, (LPTHREAD_START_ROUTINE)Detail::ProtectionMonitorThread, nullptr, 0, nullptr);
 
         Detail::g_initialized = true;
+        std::cout << "[Protection] Initialization complete!" << std::endl;
         return true;
     }
 
@@ -94,6 +113,7 @@ namespace Protection
 
     inline std::string GetThreatInfo()
     {
+        std::lock_guard<std::mutex> lock(Detail::g_threatMutex);
         return Detail::g_threatInfo;
     }
 

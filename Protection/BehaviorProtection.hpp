@@ -1,9 +1,6 @@
 /**
  * @file BehaviorProtection.hpp
- * @brief 行为对抗保护模块
- * 
- * 提供多种行为对抗技术，用于模拟人类行为、随机化执行模式，
- * 以绑过行为分析和自动化检测。
+ * @brief Behavior anti-detection protection module
  */
 #pragma once
 
@@ -13,20 +10,18 @@
 #include <string>
 #include <vector>
 #include <chrono>
+#include <atomic>
 #include "../skStr.h"
 
 namespace BehaviorProtection
 {
     namespace Detail
     {
-        /// 随机数生成器 (Mersenne Twister 引擎)
         inline std::mt19937 g_rng(std::random_device{}());
-        /// 随机窗口标题
         inline std::string g_randomWindowTitle;
-        /// 主窗口句柄
         inline HWND g_mainWindow = nullptr;
-        /// 初始化标志
         inline bool g_initialized = false;
+        inline std::atomic<bool> g_running{true};
     }
 
     /**
@@ -381,11 +376,10 @@ namespace BehaviorProtection
      */
     inline void BehaviorThread()
     {
-        while (true)
+        while (Detail::g_running.load())
         {
             if (Detail::g_initialized && Detail::g_mainWindow)
             {
-                // 1% 概率随机化窗口标题
                 if (rand() % 100 == 0)
                 {
                     RandomizeWindowTitle(Detail::g_mainWindow);
@@ -393,8 +387,16 @@ namespace BehaviorProtection
             }
             
             RandomizeTiming();
-            Sleep(30000);  // 每 30 秒执行一次
+            Sleep(30000);
         }
+    }
+
+    /**
+     * @brief 停止行为保护
+     */
+    inline void StopBehaviorProtection()
+    {
+        Detail::g_running.store(false);
     }
 
     /**
@@ -406,6 +408,7 @@ namespace BehaviorProtection
      */
     inline void StartBehaviorProtection(HWND mainWindow = nullptr)
     {
+        Detail::g_running.store(true);
         Initialize(mainWindow);
         CreateThread(nullptr, 0, (LPTHREAD_START_ROUTINE)BehaviorThread, nullptr, 0, nullptr);
     }

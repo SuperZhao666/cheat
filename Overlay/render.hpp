@@ -1,11 +1,11 @@
 #pragma once
 #include <Windows.h>
-#include <d3dx9.h>
 #include <d3d9.h>
-#include <d3dx9tex.h>
 #include <dwmapi.h>
 #include <atlbase.h>
 #include <atlconv.h>
+#include <tchar.h>
+#include <vector>
 #include "../Includes/Imgui/imgui_internal.h"
 #include "../Includes/Imgui/imgui.h"
 #include "../Includes/Imgui/imgui_impl_win32.h"
@@ -14,41 +14,52 @@
 #include "../Game/structs.hpp"
 #include "../Driver/driver.hpp"
 
-#pragma comment(lib, "d3dx9.lib")
 #pragma comment(lib, "d3d9.lib")
 #pragma comment(lib, "Dwmapi.lib")
 
-// Direct3D 纹理
+// Direct3D texture
 inline LPDIRECT3DTEXTURE9 d3d9_texture = nullptr;
 
-// Direct3D 对象和设备
-inline IDirect3D9Ex* p_Object = NULL;      // Direct3D 对象
-inline IDirect3DDevice9Ex* p_Device = NULL; // Direct3D 设备
-inline D3DPRESENT_PARAMETERS p_Params = { NULL }; // 呈现参数
+// Direct3D objects and device
+inline IDirect3D9Ex* p_Object = NULL;      // Direct3D object
+inline IDirect3DDevice9Ex* p_Device = NULL; // Direct3D device
+inline D3DPRESENT_PARAMETERS p_Params = { NULL }; // Present parameters
 
-// 窗口句柄
-inline HWND MyWnd = NULL;    // 覆盖层窗口
-inline HWND GameWnd = NULL;  // 游戏窗口
-inline MSG Message = { NULL }; // 消息结构
+// Window handles
+inline HWND MyWnd = NULL;    // Overlay window
+inline HWND GameWnd = NULL;  // Game window
+inline MSG Message = { NULL }; // Message structure
 
-inline RECT GameRect = { NULL }; // 游戏窗口矩形
-inline D3DPRESENT_PARAMETERS d3dpp; // D3D 呈现参数
+inline RECT GameRect = { NULL }; // Game window rect
+inline D3DPRESENT_PARAMETERS d3dpp; // D3D present parameters
 
-// 屏幕尺寸
-inline ULONG Width = GetSystemMetrics(SM_CXSCREEN);   // 屏幕宽度
-inline ULONG Height = GetSystemMetrics(SM_CYSCREEN);  // 屏幕高度
-inline DWORD ScreenCenterX = Width / 2;   // 屏幕中心X
-inline DWORD ScreenCenterY = Height / 2;  // 屏幕中心Y
-inline ULONG linescreen = 0;              // 连线屏幕位置
+// Screen dimensions - initialized lazily
+inline ULONG Width = 0;
+inline ULONG Height = 0;
+inline DWORD ScreenCenterX = 0;
+inline DWORD ScreenCenterY = 0;
+inline ULONG linescreen = 0;
+
+// Initialize screen dimensions
+inline void InitScreenDimensions()
+{
+    Width = GetSystemMetrics(SM_CXSCREEN);
+    Height = GetSystemMetrics(SM_CYSCREEN);
+    ScreenCenterX = Width / 2;
+    ScreenCenterY = Height / 2;
+}
 
 void render();
 
 /**
- * 初始化 Direct3D
- * 创建 Direct3D 设备并初始化 ImGui
+ * Initialize Direct3D
+ * Create Direct3D device and initialize ImGui
  */
 inline HRESULT DirectXInit(HWND hWnd)
 {
+    // Initialize screen dimensions first
+    InitScreenDimensions();
+    
 	if (FAILED(Direct3DCreate9Ex(D3D_SDK_VERSION, &p_Object)))
 		exit(3);
 
@@ -71,15 +82,28 @@ inline HRESULT DirectXInit(HWND hWnd)
 		exit(4);
 	}
 
-	// 初始化 ImGui
+	// Initialize ImGui
 	IMGUI_CHECKVERSION();
 	ImGui::CreateContext();
 	ImGuiIO& io = ImGui::GetIO(); (void)io;
+	
+	// Add Chinese font support
+	static const ImWchar ranges[] = {
+		0x0020, 0x00FF, // Basic Latin + Latin Supplement
+		0x4E00, 0x9FFF, // CJK Unified Ideographs
+		0,
+	};
+	ImFontConfig config;
+	config.OversampleH = 2;
+	config.OversampleV = 1;
+	config.GlyphOffset.y = 1.0f;
+	io.Fonts->AddFontFromFileTTF("C:\\Windows\\Fonts\\msyh.ttc", 16.0f, &config, ranges); // Microsoft YaHei
+	io.Fonts->AddFontDefault();
 
 	ImGui_ImplWin32_Init(hWnd);
 	ImGui_ImplDX9_Init(p_Device);
 
-	// 设置 ImGui 样式
+	// Set ImGui style
 	ImGuiStyle& style = ImGui::GetStyle();
 	style.Colors[ImGuiCol_Text] = ImVec4(0.31f, 0.25f, 0.24f, 1.00f);
 	style.Colors[ImGuiCol_WindowBg] = ImVec4(0.94f, 0.94f, 0.94f, 1.00f);
@@ -120,7 +144,7 @@ inline HRESULT DirectXInit(HWND hWnd)
 extern LRESULT ImGui_ImplWin32_WndProcHandler(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam);
 
 /**
- * 清理 Direct3D 资源
+ * Cleanup Direct3D resources
  */
 inline void CleanuoD3D()
 {
@@ -136,7 +160,7 @@ inline void CleanuoD3D()
 }
 
 /**
- * 窗口消息处理函数
+ * Window message handler
  */
 inline LRESULT CALLBACK WinProc(HWND hWnd, UINT Message, WPARAM wParam, LPARAM lParam)
 {
@@ -174,11 +198,11 @@ inline LRESULT CALLBACK WinProc(HWND hWnd, UINT Message, WPARAM wParam, LPARAM l
 	return 0;
 }
 
-inline MARGINS margin = { -1 }; // 窗口边距
-inline std::string name = std::string(skCrypt("UnrealWindow")); // 游戏窗口类名
+inline MARGINS margin = { -1 }; // Window margin
+inline std::string name = std::string(skCrypt("UnrealWindow")); // Game window class name
 
 /**
- * 根据进程ID获取窗口句柄
+ * Get window handle by process ID
  */
 inline auto get_process_wnd(uint32_t pid) -> HWND
 {
@@ -204,8 +228,8 @@ inline auto get_process_wnd(uint32_t pid) -> HWND
 }
 
 /**
- * 设置覆盖层窗口
- * 创建透明覆盖层窗口
+ * Setup overlay window
+ * Create transparent overlay window
  */
 inline void SetupWindow()
 {
@@ -241,9 +265,23 @@ inline void SetupWindow()
 		Width = GameRect.right + 2;
 		Height = GameRect.bottom + 1;
 	}
-	else exit(2);
+	else
+	{
+		// Test mode: Use desktop window or create standalone window
+		GameWnd = GetDesktopWindow();
+		GetClientRect(GameWnd, &GameRect);
+		
+		// Use screen dimensions for test mode
+		InitScreenDimensions();
+		Width = GetSystemMetrics(SM_CXSCREEN);
+		Height = GetSystemMetrics(SM_CYSCREEN);
+		GameRect.left = 0;
+		GameRect.top = 0;
+		GameRect.right = Width;
+		GameRect.bottom = Height;
+	}
 
-	// 创建覆盖层窗口
+	// Create overlay window
 	MyWnd = CreateWindowExA(NULL, GetOverlayName().c_str(), GetOverlayName2().c_str(), WS_POPUP | WS_VISIBLE, GameRect.left, GameRect.top, Width, Height, NULL, NULL, 0, NULL);
 	DwmExtendFrameIntoClientArea(MyWnd, &margin);
 	SetWindowLong(MyWnd, GWL_EXSTYLE, WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOOLWINDOW);
@@ -256,7 +294,7 @@ inline void SetupWindow()
 using namespace ColorStructs;
 
 /**
- * 绘制线条
+ * Draw line
  */
 inline void DrawLine(int x1, int y1, int x2, int y2, D3DCOLOR color, int thickness)
 {
@@ -264,7 +302,7 @@ inline void DrawLine(int x1, int y1, int x2, int y2, D3DCOLOR color, int thickne
 }
 
 /**
- * 绘制填充矩形
+ * Draw filled rectangle
  */
 inline void DrawFilledRect(int x, int y, int w, int h, D3DCOLOR color)
 {
@@ -272,7 +310,7 @@ inline void DrawFilledRect(int x, int y, int w, int h, D3DCOLOR color)
 }
 
 /**
- * 绘制填充矩形 (ImColor版本)
+ * Draw filled rectangle (ImColor version)
  */
 inline void DrawFilledRect2(int x, int y, int w, int h, ImColor color)
 {
@@ -280,29 +318,29 @@ inline void DrawFilledRect2(int x, int y, int w, int h, ImColor color)
 }
 
 /**
- * 绘制角落方框
+ * Draw corner box
  */
 inline void DrawCornerBox(float x, float y, float w, float h, const ImColor& color)
 {
-	// 左上角
+	// Top-left corner
 	ImGui::GetForegroundDrawList()->AddLine(ImVec2(x, y), ImVec2(x + w / 4.f, y), color, 1);
 	ImGui::GetForegroundDrawList()->AddLine(ImVec2(x, y), ImVec2(x, y + h / 4.f), color, 1);
 
-	// 右上角
+	// Top-right corner
 	ImGui::GetForegroundDrawList()->AddLine(ImVec2(x + w, y), ImVec2(x + w - w / 4.f, y), color, 1);
 	ImGui::GetForegroundDrawList()->AddLine(ImVec2(x + w, y), ImVec2(x + w, y + h / 4.f), color, 1);
 
-	// 左下角
+	// Bottom-left corner
 	ImGui::GetForegroundDrawList()->AddLine(ImVec2(x, y + h), ImVec2(x + w / 4.f, y + h), color, 1);
 	ImGui::GetForegroundDrawList()->AddLine(ImVec2(x, y + h), ImVec2(x, y + h - h / 4.f), color, 1);
 
-	// 右下角
+	// Bottom-right corner
 	ImGui::GetForegroundDrawList()->AddLine(ImVec2(x + w, y + h), ImVec2(x + w, y + h - h / 4.f), color, 1);
 	ImGui::GetForegroundDrawList()->AddLine(ImVec2(x + w, y + h), ImVec2(x + w - w / 4.f, y + h), color, 1);
 }
 
 /**
- * 绘制普通方框
+ * Draw normal box
  */
 inline void DrawNormalBox(int x, int y, int w, int h, int borderPx, ImColor color)
 {
@@ -319,7 +357,7 @@ inline void DrawNormalBox(int x, int y, int w, int h, int borderPx, ImColor colo
 using namespace UE4Structs;
 
 /**
- * 绘制2D方框ESP
+ * Draw 2D box ESP
  */
 inline auto Draw2DBox(FVector RootPosition, float Width, float Height, ImColor Colors) -> void
 {
@@ -332,7 +370,7 @@ inline auto Draw2DBox(FVector RootPosition, float Width, float Height, ImColor C
 }
 
 /**
- * 绘制矩形边框
+ * Draw rectangle border
  */
 inline void DrawRect(int x, int y, int w, int h, D3DCOLOR color, int thickness)
 {
@@ -340,37 +378,29 @@ inline void DrawRect(int x, int y, int w, int h, D3DCOLOR color, int thickness)
 }
 
 /**
- * 字符串转UTF-8编码
+ * Convert string to UTF-8 encoding
  */
 inline std::string string_To_UTF8(const std::string& str)
 {
-	int nwLen = ::MultiByteToWideChar(CP_ACP, 0, str.c_str(), -1, NULL, 0);
-
-	wchar_t* pwBuf = new wchar_t[nwLen + 1];
-	ZeroMemory(pwBuf, nwLen * 2 + 2);
-
-	::MultiByteToWideChar(CP_ACP, 0, str.c_str(), str.length(), pwBuf, nwLen);
-
-	int nLen = ::WideCharToMultiByte(CP_UTF8, 0, pwBuf, -1, NULL, NULL, NULL, NULL);
-
-	char* pBuf = new char[nLen + 1];
-	ZeroMemory(pBuf, nLen + 1);
-
-	::WideCharToMultiByte(CP_UTF8, 0, pwBuf, nwLen, pBuf, nLen, NULL, NULL);
-
-	std::string retStr(pBuf);
-
-	delete[]pwBuf;
-	delete[]pBuf;
-
-	pwBuf = NULL;
-	pBuf = NULL;
-
-	return retStr;
+    if (str.empty()) return std::string();
+    
+    int nwLen = ::MultiByteToWideChar(CP_ACP, 0, str.c_str(), -1, NULL, 0);
+    if (nwLen <= 0) return std::string();
+    
+    std::vector<wchar_t> pwBuf(nwLen + 1, 0);
+    ::MultiByteToWideChar(CP_ACP, 0, str.c_str(), static_cast<int>(str.length()), pwBuf.data(), nwLen);
+    
+    int nLen = ::WideCharToMultiByte(CP_UTF8, 0, pwBuf.data(), -1, NULL, NULL, NULL, NULL);
+    if (nLen <= 0) return std::string();
+    
+    std::vector<char> pBuf(nLen + 1, 0);
+    ::WideCharToMultiByte(CP_UTF8, 0, pwBuf.data(), nwLen, pBuf.data(), nLen, NULL, NULL);
+    
+    return std::string(pBuf.data());
 }
 
 /**
- * 绘制带描边的文字
+ * Draw text with stroke
  */
 inline void DrawStrokeText(int x, int y, ImColor Color, const char* str)
 {
@@ -385,7 +415,7 @@ inline void DrawStrokeText(int x, int y, ImColor Color, const char* str)
 }
 
 /**
- * 绘制带轮廓的角落方框ESP
+ * Draw outlined corner box ESP
  */
 inline auto DrawOutlinedBox(FVector RootPosition, float Width, float Height, ImColor Color) -> void
 {
@@ -399,7 +429,7 @@ inline auto DrawOutlinedBox(FVector RootPosition, float Width, float Height, ImC
 }
 
 /**
- * 绘制距离文字
+ * Draw distance text
  */
 inline auto DrawDistance(FVector Location, float Distance) -> void
 {
@@ -411,7 +441,7 @@ inline auto DrawDistance(FVector Location, float Distance) -> void
 }
 
 /**
- * 绘制玩家名称标签
+ * Draw player name label
  */
 inline auto DrawPNL(FVector Location,float distance, std::string asgasg) -> void
 {
@@ -422,7 +452,7 @@ inline auto DrawPNL(FVector Location,float distance, std::string asgasg) -> void
 }
 
 /**
- * 绘制武器名称标签
+ * Draw weapon name label
  */
 inline auto DrawWPN(FVector Location, std::string asgasg) -> void
 {
@@ -433,7 +463,7 @@ inline auto DrawWPN(FVector Location, std::string asgasg) -> void
 }
 
 /**
- * 绘制自定义文字
+ * Draw custom text
  */
 inline auto DrawOzel(FVector Location, float Distance, std::string asgasg) -> void
 {
@@ -445,7 +475,7 @@ inline auto DrawOzel(FVector Location, float Distance, std::string asgasg) -> vo
 }
 
 /**
- * 绘制连线 (从屏幕到目标)
+ * Draw tracer line (from screen to target)
  */
 inline auto DrawTracers(FVector Target, ImColor Color) -> void
 {
@@ -458,7 +488,7 @@ inline auto DrawTracers(FVector Target, ImColor Color) -> void
 }
 
 /**
- * 绘制新文字 (支持大小设置)
+ * Draw new text (with size support)
  */
 inline void DrawNewText(int x, int y, D3DCOLOR color, std::string str, int size)
 {
@@ -469,7 +499,7 @@ inline void DrawNewText(int x, int y, D3DCOLOR color, std::string str, int size)
 }
 
 /**
- * 绘制居中文字
+ * Draw centered text
  */
 inline void TextCentered(int x, int y, D3DCOLOR color, std::string str, int size) {
 	int textWidth = str.length();
@@ -480,16 +510,16 @@ inline void TextCentered(int x, int y, D3DCOLOR color, std::string str, int size
 }
 
 /**
- * 绘制生命值条
- * 根据生命值从红色渐变到绿色
+ * Draw health bar
+ * Gradient from red to green based on health
  */
 inline auto DrawHealthBar(FVector RootPosition, float Width, float Height, float Health, float RelativeDistance, int health)-> void
 {
-	const float  multiplier = 2.55; // 颜色乘数 (100 * 2.55 = 255 最大颜色值)
-	int red = 255 - (health * multiplier);    // 红色值 (无生命=最大红, 满生命=无红)
-	int green = health * multiplier;          // 绿色值 (满生命=最大绿, 无生命=无绿)
-	int blue = 0;                             // 无蓝色
-	int alpha = 255;                          // 最大透明度
+	const float  multiplier = 2.55; // Color multiplier (100 * 2.55 = 255 max color value)
+	int red = 255 - (health * multiplier);    // Red value (no health=max red, full health=no red)
+	int green = health * multiplier;          // Green value (full health=max green, no health=no green)
+	int blue = 0;                             // No blue
+	int alpha = 255;                          // Max opacity
 
 	auto HPBoxWidth = 0.5 / RelativeDistance;
 
@@ -503,7 +533,7 @@ inline auto DrawHealthBar(FVector RootPosition, float Width, float Height, float
 }
 
 /**
- * 绘制带轮廓的方框ESP (线条版本)
+ * Draw outlined box ESP (line version)
  */
 inline auto DrawOutlinedBox2(FVector RootPosition, float Width, float Height, ImColor Color) -> void
 {

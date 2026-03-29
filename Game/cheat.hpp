@@ -1,8 +1,8 @@
-#pragma once
+﻿#pragma once
 #include "sdk.hpp"
 #include <iostream>
 #include "globals.hpp"
-#include <math.h>
+#include <cmath>
 #include "structs.hpp"
 #include <algorithm>
 #include "..\Driver\driver.hpp"
@@ -10,10 +10,17 @@
 #include <TlHelp32.h>
 #include <string>
 #include <random>
+#include <limits>
 
-using namespace Globals;
+namespace Cheat
+{
+using namespace GameGlobals;
 using namespace Camera;
 using namespace UE4;
+using UE4Structs::FVector;
+using UE4Structs::FRotator;
+using UE4Structs::ValEntity;
+using UE4Structs::ValEntity2;
 
 inline uintptr_t GetWorld(uintptr_t base)
 {
@@ -28,148 +35,170 @@ inline uintptr_t GetWorld(uintptr_t base)
 
 namespace LAmth
 {
-	// 生成矩阵
-	D3DMATRIX matrix(FVector rot, FVector origin = FVector(0, 0, 0)) {
-		float radPitch = (rot.x * float(M_PI) / 180.f);
-		float radYaw = (rot.y * float(M_PI) / 180.f);
-		float radRoll = (rot.z * float(M_PI) / 180.f);
+inline D3DMATRIX matrix(FVector rot, FVector origin = FVector(0, 0, 0)) {
+    float radPitch = (rot.x * static_cast<float>(M_PI) / 180.f);
+    float radYaw = (rot.y * static_cast<float>(M_PI) / 180.f);
+    float radRoll = (rot.z * static_cast<float>(M_PI) / 180.f);
 
-		float SP = sinf(radPitch);
-		float CP = cosf(radPitch);
-		float SY = sinf(radYaw);
-		float CY = cosf(radYaw);
-		float SR = sinf(radRoll);
-		float CR = cosf(radRoll);
+    float SP = sinf(radPitch);
+    float CP = cosf(radPitch);
+    float SY = sinf(radYaw);
+    float CY = cosf(radYaw);
+    float SR = sinf(radRoll);
+    float CR = cosf(radRoll);
 
-		D3DMATRIX matrix;
-		matrix.m[0][0] = CP * CY;
-		matrix.m[0][1] = CP * SY;
-		matrix.m[0][2] = SP;
-		matrix.m[0][3] = 0.f;
+    D3DMATRIX matrix;
+    matrix.m[0][0] = CP * CY;
+    matrix.m[0][1] = CP * SY;
+    matrix.m[0][2] = SP;
+    matrix.m[0][3] = 0.f;
 
-		matrix.m[1][0] = SR * SP * CY - CR * SY;
-		matrix.m[1][1] = SR * SP * SY + CR * CY;
-		matrix.m[1][2] = -SR * CP;
-		matrix.m[1][3] = 0.f;
+    matrix.m[1][0] = SR * SP * CY - CR * SY;
+    matrix.m[1][1] = SR * SP * SY + CR * CY;
+    matrix.m[1][2] = -SR * CP;
+    matrix.m[1][3] = 0.f;
 
-		matrix.m[2][0] = -(CR * SP * CY + SR * SY);
-		matrix.m[2][1] = CY * SR - CR * SP * SY;
-		matrix.m[2][2] = CR * CP;
-		matrix.m[2][3] = 0.f;
+    matrix.m[2][0] = -(CR * SP * CY + SR * SY);
+    matrix.m[2][1] = CY * SR - CR * SP * SY;
+    matrix.m[2][2] = CR * CP;
+    matrix.m[2][3] = 0.f;
 
-		matrix.m[3][0] = origin.x;
-		matrix.m[3][1] = origin.y;
-		matrix.m[3][2] = origin.z;
-		matrix.m[3][3] = 1.f;
+    matrix.m[3][0] = origin.x;
+    matrix.m[3][1] = origin.y;
+    matrix.m[3][2] = origin.z;
+    matrix.m[3][3] = 1.f;
 
-		return matrix;
-	}
-
-	// 矩阵乘法
-	D3DMATRIX MatrixMultiplication(D3DMATRIX pM1, D3DMATRIX pM2)
-	{
-		D3DMATRIX pOut;
-		pOut._11 = pM1._11 * pM2._11 + pM1._12 * pM2._21 + pM1._13 * pM2._31 + pM1._14 * pM2._41;
-		pOut._12 = pM1._11 * pM2._12 + pM1._12 * pM2._22 + pM1._13 * pM2._32 + pM1._14 * pM2._42;
-		pOut._13 = pM1._11 * pM2._13 + pM1._12 * pM2._23 + pM1._13 * pM2._33 + pM1._14 * pM2._43;
-		pOut._14 = pM1._11 * pM2._14 + pM1._12 * pM2._24 + pM1._13 * pM2._34 + pM1._14 * pM2._44;
-		pOut._21 = pM1._21 * pM2._11 + pM1._22 * pM2._21 + pM1._23 * pM2._31 + pM1._24 * pM2._41;
-		pOut._22 = pM1._21 * pM2._12 + pM1._22 * pM2._22 + pM1._23 * pM2._32 + pM1._24 * pM2._42;
-		pOut._23 = pM1._21 * pM2._13 + pM1._22 * pM2._23 + pM1._23 * pM2._33 + pM1._24 * pM2._43;
-		pOut._24 = pM1._21 * pM2._14 + pM1._22 * pM2._24 + pM1._23 * pM2._34 + pM1._24 * pM2._44;
-		pOut._31 = pM1._31 * pM2._11 + pM1._32 * pM2._21 + pM1._33 * pM2._31 + pM1._34 * pM2._41;
-		pOut._32 = pM1._31 * pM2._12 + pM1._32 * pM2._22 + pM1._33 * pM2._32 + pM1._34 * pM2._42;
-		pOut._33 = pM1._31 * pM2._13 + pM1._32 * pM2._23 + pM1._33 * pM2._33 + pM1._34 * pM2._43;
-		pOut._34 = pM1._31 * pM2._14 + pM1._32 * pM2._24 + pM1._33 * pM2._34 + pM1._34 * pM2._44;
-		pOut._41 = pM1._41 * pM2._11 + pM1._42 * pM2._21 + pM1._43 * pM2._31 + pM1._44 * pM2._41;
-		pOut._42 = pM1._41 * pM2._12 + pM1._42 * pM2._22 + pM1._43 * pM2._32 + pM1._44 * pM2._42;
-		pOut._43 = pM1._41 * pM2._13 + pM1._42 * pM2._23 + pM1._43 * pM2._33 + pM1._44 * pM2._43;
-		pOut._44 = pM1._41 * pM2._14 + pM1._42 * pM2._24 + pM1._43 * pM2._34 + pM1._44 * pM2._44;
-
-		return pOut;
-	}
+    return matrix;
 }
 
+inline D3DMATRIX MatrixMultiplication(D3DMATRIX pM1, D3DMATRIX pM2)
+{
+    D3DMATRIX pOut;
+    pOut._11 = pM1._11 * pM2._11 + pM1._12 * pM2._21 + pM1._13 * pM2._31 + pM1._14 * pM2._41;
+    pOut._12 = pM1._11 * pM2._12 + pM1._12 * pM2._22 + pM1._13 * pM2._32 + pM1._14 * pM2._42;
+    pOut._13 = pM1._11 * pM2._13 + pM1._12 * pM2._23 + pM1._13 * pM2._33 + pM1._14 * pM2._43;
+    pOut._14 = pM1._11 * pM2._14 + pM1._12 * pM2._24 + pM1._13 * pM2._34 + pM1._14 * pM2._44;
+    pOut._21 = pM1._21 * pM2._11 + pM1._22 * pM2._21 + pM1._23 * pM2._31 + pM1._24 * pM2._41;
+    pOut._22 = pM1._21 * pM2._12 + pM1._22 * pM2._22 + pM1._23 * pM2._32 + pM1._24 * pM2._42;
+    pOut._23 = pM1._21 * pM2._13 + pM1._22 * pM2._23 + pM1._23 * pM2._33 + pM1._24 * pM2._43;
+    pOut._24 = pM1._21 * pM2._14 + pM1._22 * pM2._24 + pM1._23 * pM2._34 + pM1._24 * pM2._44;
+    pOut._31 = pM1._31 * pM2._11 + pM1._32 * pM2._21 + pM1._33 * pM2._31 + pM1._34 * pM2._41;
+    pOut._32 = pM1._31 * pM2._12 + pM1._32 * pM2._22 + pM1._33 * pM2._32 + pM1._34 * pM2._42;
+    pOut._33 = pM1._31 * pM2._13 + pM1._32 * pM2._23 + pM1._33 * pM2._33 + pM1._34 * pM2._43;
+    pOut._34 = pM1._31 * pM2._14 + pM1._32 * pM2._24 + pM1._33 * pM2._34 + pM1._34 * pM2._44;
+    pOut._41 = pM1._41 * pM2._11 + pM1._42 * pM2._21 + pM1._43 * pM2._31 + pM1._44 * pM2._41;
+    pOut._42 = pM1._41 * pM2._12 + pM1._42 * pM2._22 + pM1._43 * pM2._32 + pM1._44 * pM2._42;
+    pOut._43 = pM1._41 * pM2._13 + pM1._42 * pM2._23 + pM1._43 * pM2._33 + pM1._44 * pM2._43;
+    pOut._44 = pM1._41 * pM2._14 + pM1._42 * pM2._24 + pM1._43 * pM2._34 + pM1._44 * pM2._44;
+    return pOut;
+}
+}
+
+namespace CheatGlobals
+{
 inline int iAimKey{ 0 };
-
 inline bool cached = false;
-inline uintptr_t WorldPtr;
+inline uintptr_t WorldPtr = 0;
+inline FVector Camera_Rotation = FVector(0, 0, 0);
+inline FVector Control_Rotation = FVector(0, 0, 0);
+inline FVector CameraPosition = FVector(0, 0, 0);
+}
 
-inline FVector Camera_Rotation;
-inline FVector Control_Rotation;
-inline FVector CameraPosition;
-
-// 线性颜色结构
 struct FLinearColor {
-	float R; // 红色分量
-	float G; // 绿色分量
-	float B; // 蓝色分量
-	float A; // 透明度
+    float R;
+    float G;
+    float B;
+    float A;
 };
 
-// 矩阵结构
 struct FMatrix {
-	struct FVector XPlane;
-	struct FVector YPlane;
-	struct FVector ZPlane;
-	struct FVector WPlane;
+    struct FVector XPlane;
+    struct FVector YPlane;
+    struct FVector ZPlane;
+    struct FVector WPlane;
 };
 
-#define uint unsigned int
-#define ushort unsigned short
-#define ulong unsigned long
+using uint = unsigned int;
+using ushort = unsigned short;
+using ulong = unsigned long;
 
-// 获取FName名称
-std::string get_fname(int key)
+inline std::string get_fname(int key)
 {
-	uint chunkOffset = (uint)((int)(key) >> 16);
-	ushort nameOffset = (ushort)key;
-	std::uint64_t namePoolChunk = readv<std::uint64_t>((std::uintptr_t)(virtualbase + offsets::fnamepool + ((chunkOffset + 2) * 8)));
-	
-	
-	std::uint64_t entryOffset = namePoolChunk + (ulong)(4 * nameOffset);
-	FNameEntry nameEntry = readv<FNameEntry>(entryOffset);
+    if (virtualbase == 0 || virtualaddy == 0) {
+        return std::string("N/A");
+    }
+    
+    uint chunkOffset = static_cast<uint>(key >> 16);
+    ushort nameOffset = static_cast<ushort>(key);
+    std::uint64_t namePoolChunk = readv<std::uint64_t>(static_cast<std::uintptr_t>(virtualbase + offsets::fnamepool + ((chunkOffset + 2) * 8)));
+    
+    if (namePoolChunk == 0) {
+        return std::string("N/A");
+    }
+    
+    std::uint64_t entryOffset = namePoolChunk + static_cast<ulong>(4 * nameOffset);
+    UE4Structs::FNameEntry nameEntry = readv<UE4Structs::FNameEntry>(entryOffset);
 
-	auto name = nameEntry.AnsiName;
-	std::uintptr_t nameKey = readv<uintptr_t>(virtualaddy + 0x0);
-	if (nameEntry.Header.Len <= 365)
-	for (std::uint16_t i = 0; i < nameEntry.Header.Len; i++)
-	{
-		BYTE b = i & 3;
-		name[i] ^= nameEntry.Header.Len ^ *((LPBYTE)&nameKey + b);
-	}
+    auto name = nameEntry.AnsiName;
+    std::uintptr_t nameKey = readv<uintptr_t>(virtualaddy + 0x0);
+    if (nameEntry.Header.Len <= 365) {
+        for (std::uint16_t i = 0; i < nameEntry.Header.Len; i++)
+        {
+            BYTE b = i & 3;
+            name[i] ^= nameEntry.Header.Len ^ *((LPBYTE)&nameKey + b);
+        }
+    }
 
-	return name;
+    return name;
 }
 
-// 计算角度
-FVector fhgfsdhkfshdghfsd205(FVector src, FVector dst)
+inline FVector fhgfsdhkfshdghfsd205(FVector src, FVector dst)
 {
-	FVector angle;
-	angle.x = -atan2f(dst.x - src.x, dst.y - src.y) / M_PI * 180.0f + 180.0f;
-	angle.y = asinf((dst.z - src.z) / src.Distance(dst)) * 180.0f / M_PI;
-	angle.z = 0.0f;
-
-	return angle;
+    FVector angle;
+    angle.x = -atan2f(dst.x - src.x, dst.y - src.y) / static_cast<float>(M_PI) * 180.0f + 180.0f;
+    
+    float distance = src.Distance(dst);
+    if (distance < 0.0001f) {
+        angle.y = 0.0f;
+    } else {
+        angle.y = asinf((dst.z - src.z) / distance) * 180.0f / static_cast<float>(M_PI);
+    }
+    angle.z = 0.0f;
+    return angle;
 }
 
-// 计算角度(备用)
-FVector CaadadalcAngle(FVector src, FVector dst)
+inline FVector CaadadalcAngle(FVector src, FVector dst)
 {
-	FVector angle;
-	FVector delta = FVector((src.x - dst.x), (src.y - dst.y), (src.z - dst.z));
+    FVector angle;
+    FVector delta = FVector((src.x - dst.x), (src.y - dst.y), (src.z - dst.z));
 
-	double hyp = sqrtf(delta.x * delta.x + delta.y * delta.y);
+    // FIX: 【未定义行为-除零风险】添加除零保护
+    double hyp = sqrtf(delta.x * delta.x + delta.y * delta.y);
+    
+    // FIX: 【除零保护】检查hyp是否为零
+    if (hyp < 0.0001f) {
+        angle.x = 0.0f;
+        angle.y = 0.0f;
+        angle.z = 0.0f;
+        return angle;
+    }
+    
+    angle.x = atanf(delta.z / static_cast<float>(hyp)) * (180.0f / static_cast<float>(M_PI));
+    
+    // FIX: 【除零保护】检查delta.x是否为零
+    if (std::abs(delta.x) < 0.0001f) {
+        angle.y = (delta.y >= 0.0f) ? 90.0f : -90.0f;
+    } else {
+        angle.y = atanf(delta.y / delta.x) * (180.0f / static_cast<float>(M_PI));
+    }
+    
+    angle.z = 0;
+    if (delta.x >= 0.0) angle.y += 180.0f;
 
-	angle.x = atanf(delta.z / hyp) * (180.0f / M_PI);
-	angle.y = atanf(delta.y / delta.x) * (180.0f / M_PI);
-	angle.z = 0;
-	if (delta.x >= 0.0) angle.y += 180.0f;
-
-	return angle;
+    return angle;
 }
 
-// 角度钳制
+// 
 void Clamp(FVector& Ang) {
 	if (Ang.x < 0.f)
 		Ang.x += 360.f;
@@ -182,7 +211,7 @@ void Clamp(FVector& Ang) {
 	Ang.z = 0.f;
 }
 
-// 角度归一化
+// Angle normalization
 void LAPNRMLZE(FVector& in)
 {
 	if (in.x > 89.f) in.x -= 360.f;
@@ -193,7 +222,7 @@ void LAPNRMLZE(FVector& in)
 	in.z = 0;
 }
 
-// 平滑瞄准
+// Smooth aiming
 FVector LAPSMTHAM(FVector Camera_rotation, FVector Target, float SmoothFactor)
 {
 	FVector diff = Target - Camera_rotation;
@@ -201,7 +230,7 @@ FVector LAPSMTHAM(FVector Camera_rotation, FVector Target, float SmoothFactor)
 	return Camera_rotation + diff / SmoothFactor;
 }
 
-// 角度归一化
+// Angle normalization
 void NormalizeAngles(FVector& angle)
 {
 	while (angle.x > 89.0f)
@@ -217,14 +246,14 @@ void NormalizeAngles(FVector& angle)
 		angle.y += 360.f;
 }
 
-// 后坐力控制
+// Recoil control
 void RCS(FVector Target, FVector Camera_rotation, float SmoothFactor) {
 
 
 	FVector ConvertRotation = Camera_rotation;
 	LAPNRMLZE(ConvertRotation);
 
-	auto ControlRotation = readv<FVector>(Globals::PlayerController + offsets::control_rotation);
+	auto ControlRotation = readv<FVector>(GameGlobals::PlayerController + offsets::control_rotation);
 	FVector DeltaRotation = ConvertRotation - ControlRotation;
 	LAPNRMLZE(DeltaRotation);
 
@@ -236,12 +265,12 @@ void RCS(FVector Target, FVector Camera_rotation, float SmoothFactor) {
 	Smoothed -= (DeltaRotation / SmoothFactor);
 	Clamp(Smoothed);
 	LAPNRMLZE(Smoothed);
-	write<FVector>(Globals::PlayerController + offsets::control_rotation, (FVector)Smoothed);
+	write<FVector>(GameGlobals::PlayerController + offsets::control_rotation, (FVector)Smoothed);
 	return;
 }
 
 
-// 角色名称映射
+// Character name mapping
 std::string karakterismi(std::string in)
 {
 	if (in.find(skCrypt("Training")) != std::string::npos)
@@ -298,7 +327,7 @@ std::string karakterismi(std::string in)
 		return std::string(skCrypt("N/A"));
 }
 
-// 武器名称映射
+// 
 std::string weaponismi(std::string in)
 {
 	if (in.find(skCrypt("Ability_Melee_Base_C")) != std::string::npos)
@@ -347,24 +376,7 @@ std::string weaponismi(std::string in)
 		return std::string(skCrypt("N/A"));
 }
 
-// 生成随机字符串
-std::string randomisim(size_t length = 0)
-{
-	static const std::string allowed_chars{ "0123456789abcdefghjklmnoprstuvqyzABCDEFGHIJKLMNOPRSTUVYZ" };
-
-	static thread_local std::default_random_engine randomEngine(std::random_device{}());
-	static thread_local std::uniform_int_distribution<int> randomDistribution(0, allowed_chars.size() - 1);
-
-	std::string id(length ? length : 32, '\0');
-
-	for (std::string::value_type& c : id) {
-		c = allowed_chars[randomDistribution(randomEngine)];
-	}
-
-	return id;
-}
-
-// 缓存游戏数据
+// 
 auto CacheGame() -> void
 {
 	while (true)
@@ -372,22 +384,22 @@ auto CacheGame() -> void
 
 		std::vector<ValEntity> CachedList;
 		std::vector<ValEntity2> CachedList2;
-		WorldPtr = GetWorld(virtualaddy);
-		auto ULevelPtr = UWorld->ULevel(WorldPtr);
-		auto UGameInstancePtr = UWorld->GameInstance(WorldPtr);
+		CheatGlobals::WorldPtr = GetWorld(virtualaddy);
+		auto ULevelPtr = UWorld->ULevel(CheatGlobals::WorldPtr);
+		auto UGameInstancePtr = UWorld->GameInstance(CheatGlobals::WorldPtr);
 		auto ULocalPlayerPtr = UGameInstance->ULocalPlayer(UGameInstancePtr);
 		auto APlayerControllerPtr = ULocalPlayer->APlayerController(ULocalPlayerPtr);
-		Globals::PlayerController = APlayerControllerPtr;
-		Globals::PlayerCameraManager = APlayerController->APlayerCameraManager(APlayerControllerPtr);
+		GameGlobals::PlayerController = APlayerControllerPtr;
+		GameGlobals::PlayerCameraManager = APlayerController->APlayerCameraManager(APlayerControllerPtr);
 		auto MyHUD = APlayerController->AHUD(APlayerControllerPtr);
 
 		auto APawnPtr = APlayerController->APawn(APlayerControllerPtr);
-		Globals::MyTeamID = APawn->TeamID(APawnPtr);
-		Globals::LocalPlayer = APawnPtr;
+		GameGlobals::MyTeamID = APawn->TeamID(APawnPtr);
+		GameGlobals::LocalPlayer = APawnPtr;
 		if (APawnPtr != 0)
 		{
-			Globals::MyUniqueID = APawn->UniqueID(APawnPtr);
-			Globals::MyRelativeLocation = APawn->RelativeLocation(APawnPtr);
+			GameGlobals::MyUniqueID = APawn->UniqueID(APawnPtr);
+			GameGlobals::MyRelativeLocation = APawn->RelativeLocation(APawnPtr);
 		}
 		
 
@@ -401,7 +413,7 @@ auto CacheGame() -> void
 
 				if (Pawns != APawnPtr)
 				{
-					if (Globals::MyUniqueID == APawn->UniqueID(Pawns))
+					if (GameGlobals::MyUniqueID == APawn->UniqueID(Pawns))
 					{
 						uintptr_t mesh = readv<uintptr_t>(Pawns + offsets::mesh_component);
 						uintptr_t root_comp = readv<uintptr_t>(Pawns + offsets::root_component);
@@ -424,10 +436,9 @@ auto CacheGame() -> void
 				}
 			}
 
-			ValList.clear();
-			ValList2.clear();
-			ValList = CachedList;
-			ValList2 = CachedList2;
+			// FIX: 【线程安全】使用线程安全容器的API
+			GetValList().Update(std::move(CachedList));
+			GetValList2().Update(std::move(CachedList2));
 		}
 		Sleep(1000);
 
@@ -436,7 +447,7 @@ auto CacheGame() -> void
 
 
 
-// 浮点数组转D3D颜色
+// 3D
 D3DCOLOR FLOAT4TOD3DCOLOR(float Col[])
 {
 	ImU32 col32_no_alpha = ImGui::ColorConvertFloat4ToU32(ImVec4(Col[0], Col[1], Col[2], Col[3]));
@@ -447,7 +458,7 @@ D3DCOLOR FLOAT4TOD3DCOLOR(float Col[])
 	return D3DCOLOR_ARGB((int)a, (int)r, (int)g, (int)b);
 }
 
-// 渲染骨骼连线
+// 
 void renderBoneLine(FVector first_bone_position, FVector second_bone_position, D3DCOLOR asgvash) {
 	FVector first_bone_screen_position = UE4::SDK::ProjectWorldToScreen(first_bone_position);
 	ImVec2 fist_screen_position = ImVec2(first_bone_screen_position.x, first_bone_screen_position.y);
@@ -456,7 +467,7 @@ void renderBoneLine(FVector first_bone_position, FVector second_bone_position, D
 	ImGui::GetForegroundDrawList()->AddLine(fist_screen_position, second_screen_position, asgvash, 1);
 }
 
-// 渲染骨骼
+// 
 void renderBones(uintptr_t SkeletalMesh, D3DCOLOR asgvash) {
 	auto bone_count = USkeletalMeshComponent->BoneCount(SkeletalMesh);
 	FVector head_position = UE4::SDK::GetEntityBone(SkeletalMesh, 8);
@@ -479,8 +490,7 @@ void renderBones(uintptr_t SkeletalMesh, D3DCOLOR asgvash) {
 	if (bone_count == 104) {
 
 
-		// 男性骨骼
-		neck_position = UE4::SDK::GetEntityBone(SkeletalMesh, 21);
+		// ?		neck_position = UE4::SDK::GetEntityBone(SkeletalMesh, 21);
 
 		l_upper_arm_position = UE4::SDK::GetEntityBone(SkeletalMesh, 23);
 		l_fore_arm_position = UE4::SDK::GetEntityBone(SkeletalMesh, 24);
@@ -498,8 +508,7 @@ void renderBones(uintptr_t SkeletalMesh, D3DCOLOR asgvash) {
 		r_knee_position = UE4::SDK::GetEntityBone(SkeletalMesh, 85);
 		r_foot_position = UE4::SDK::GetEntityBone(SkeletalMesh, 87);
 	}
-	else if (bone_count == 101) { // 女性骨骼
-
+	else if (bone_count == 101) { // ?
 		neck_position = UE4::SDK::GetEntityBone(SkeletalMesh, 21);
 
 		l_upper_arm_position = UE4::SDK::GetEntityBone(SkeletalMesh, 23);
@@ -518,8 +527,7 @@ void renderBones(uintptr_t SkeletalMesh, D3DCOLOR asgvash) {
 		r_knee_position = UE4::SDK::GetEntityBone(SkeletalMesh, 83);
 		r_foot_position = UE4::SDK::GetEntityBone(SkeletalMesh, 85);
 	}
-	else if (bone_count == 103) { // 机器人骨骼
-		neck_position = UE4::SDK::GetEntityBone(SkeletalMesh, 9);
+	else if (bone_count == 103) { // ?		neck_position = UE4::SDK::GetEntityBone(SkeletalMesh, 9);
 
 		l_upper_arm_position = UE4::SDK::GetEntityBone(SkeletalMesh, 33);
 		l_fore_arm_position = UE4::SDK::GetEntityBone(SkeletalMesh, 30);
@@ -558,7 +566,7 @@ void renderBones(uintptr_t SkeletalMesh, D3DCOLOR asgvash) {
 	renderBoneLine(r_knee_position, r_foot_position, asgvash);
 }
 
-// 获取中点
+// 
 FVector GetMidPoint(FVector V1, FVector V2)
 {
 	FVector Mid;
@@ -568,7 +576,7 @@ FVector GetMidPoint(FVector V1, FVector V2)
 	return Mid;
 }
 
-// 绘制3D方框
+// 3D
 void BoxCac(FVector Root, D3DCOLOR ESPColor,int height,int weight, int Thickness)
 {
 	int xz = weight;
@@ -607,7 +615,6 @@ void BoxCac(FVector Root, D3DCOLOR ESPColor,int height,int weight, int Thickness
 	DrawLine(Pos4.x, Pos4.y, Pos8.x, Pos8.y, ESPColor, Thickness);
 }
 
-// 绘制爆能器方框
 void BoxSpike(FVector Root, D3DCOLOR ESPColor, int Thickness)
 {
 	int xz = 40;
@@ -646,7 +653,7 @@ void BoxSpike(FVector Root, D3DCOLOR ESPColor, int Thickness)
 	DrawLine(Pos4.x, Pos4.y, Pos8.x, Pos8.y, ESPColor, Thickness);
 }
 
-// 绘制3D方框(基于骨骼)
+// 3D()
 void Box3D(FVector HeadBone, FVector RootBone, D3DCOLOR ESPColor, int Thickness)
 {
 	int xz = 50;
@@ -685,11 +692,11 @@ void Box3D(FVector HeadBone, FVector RootBone, D3DCOLOR ESPColor, int Thickness)
 	DrawLine(Pos4.x, Pos4.y, Pos8.x, Pos8.y, ESPColor, Thickness);
 }
 
-// 绘制后坐力指示器
+// 
 void drawRecoil() {
 	float screen_width = GetSystemMetrics(SM_CXSCREEN);
 	float screen_height = GetSystemMetrics(SM_CYSCREEN);
-	Vector3 punchAngle = (Camera_Rotation - Control_Rotation).Clamp();
+	FVector punchAngle = (CheatGlobals::Camera_Rotation - CheatGlobals::Control_Rotation).Clamp();
 	int centerX = screen_width / 2;
 	int centerY = screen_height / 2;
 
@@ -702,20 +709,16 @@ void drawRecoil() {
 	ImGui::GetForegroundDrawList()->AddCircle(ImVec2(centerX, centerY), 3, ImColor(255, 0, 0), 0, 2);
 }
 
-// 弧度转角度
 float RadianToDegree(float radian)
 {
 	return radian * (180 / M_PI);
 }
 
-// 角度转弧度
 float DegreeToRadian(float degree)
 {
 	return degree * (M_PI / 180);
-
 }
 
-// 弧度转角度(向量)
 FVector RadianToDegree(FVector radians)
 {
 	FVector degrees;
@@ -725,7 +728,6 @@ FVector RadianToDegree(FVector radians)
 	return degrees;
 }
 
-// 角度转弧度(向量)
 FVector DegreeToRadian(FVector degrees)
 {
 	FVector radians;
@@ -735,17 +737,17 @@ FVector DegreeToRadian(FVector degrees)
 	return radians;
 }
 
-// 获取骨骼位置
+// 
 FVector getBonePosition(uintptr_t enemy, int index)
 {
-	size_t size = sizeof(FTransform);
-	FTransform firstBone = readv<FTransform>(enemy + (size * index));
-	FTransform componentToWorld = readv<FTransform>(enemy + offsets::component_to_world);
-	D3DMATRIX matrix = MatrixMultiplication(firstBone.ToMatrixWithScale(), componentToWorld.ToMatrixWithScale());
+	size_t size = sizeof(UE4Structs::FTransform);
+	UE4Structs::FTransform firstBone = readv<UE4Structs::FTransform>(enemy + (size * index));
+	UE4Structs::FTransform componentToWorld = readv<UE4Structs::FTransform>(enemy + offsets::component_to_world);
+	D3DMATRIX matrix = LAmth::MatrixMultiplication(firstBone.ToMatrixWithScale(), componentToWorld.ToMatrixWithScale());
 	return FVector(matrix._41, matrix._42, matrix._43);
 }
 
-// 判断是否可见
+// 
 bool isvisible(uintptr_t mesh)
 {
 	float fLastSubmitTime = readv<float>(mesh + offsets::last_submit_time);
@@ -757,7 +759,7 @@ bool isvisible(uintptr_t mesh)
 
 std::string get_key_name_by_id(int id);
 
-// 按键绑定按钮组件
+// 
 void keybind_button(int& i_key, int i_width, int i_height)
 {
 	static auto b_get = false;
@@ -787,7 +789,7 @@ void keybind_button(int& i_key, int i_width, int i_height)
 		sz_text = std::string(skCrypt("Selected ")) + get_key_name_by_id(i_key);
 }
 
-// 根据按键ID获取按键名称
+// ID
 std::string get_key_name_by_id(int id)
 {
 	static std::unordered_map<int, std::string> key_names = {
@@ -850,25 +852,22 @@ std::string get_key_name_by_id(int id)
 }
 
 
-// 获取距离
+// 
 float GetDistance(FVector agka)
 {
 	return sqrt((agka.y - ScreenCenterY) * (agka.y - ScreenCenterY) + (agka.x - ScreenCenterX) * (agka.x - ScreenCenterX));
 }
 
-// 绘制填充圆
 void DrawCircleFilled2(int x, int y, int radius, D3DCOLOR color)
 {
 	ImGui::GetBackgroundDrawList()->AddCircleFilled(ImVec2(x, y), radius, color);
 }
 
-// 按准星距离排序
 bool AimSortCrossHair(const Target& pf1, const Target& pf2)
 {
 	return pf1.fovDist <= pf2.fovDist;
 }
 
-// 计算距离
 float CalculateDistance(int p1x, int p1y, int p2x, int p2y)
 {
 	float diffY = p1y - p2y;
@@ -876,8 +875,7 @@ float CalculateDistance(int p1x, int p1y, int p2x, int p2y)
 	return sqrt((diffY * diffY) + (diffX * diffX));
 }
 
-// 世界坐标转雷达坐标
-D3DXVECTOR2 WorldRadar(FVector srcPos, FVector distPos, float yaw, float radarX, float radarY, float size)
+UE4Structs::FVector2D WorldRadar(FVector srcPos, FVector distPos, float yaw, float radarX, float radarY, float size)
 {
 	auto cosYaw = cos(DegreeToRadian(-yaw));
 	auto sinYaw = sin(DegreeToRadian(-yaw));
@@ -899,22 +897,20 @@ D3DXVECTOR2 WorldRadar(FVector srcPos, FVector distPos, float yaw, float radarX,
 		if (locationY < -(size - 12.f))
 			locationY = -(size - 12.f);
 
-	return D3DXVECTOR2((int)(-locationX + radarX), (int)(locationY + radarY));
+	return UE4Structs::FVector2D((int)(-locationX + radarX), (int)(locationY + radarY));
 }
 
-// 绘制雷达HUD
 void DrawRadarHUD(int xAxis, int yAxis, int width, int height)
 {
 	bool out = false;
-	D3DXVECTOR3 siz;
-	siz.x = width;
-	siz.y = height;
-	float RadarCenterX = siz.x / 2;
-	float RadarCenterY = siz.y / 2;
+	float siz_x = width;
+	float siz_y = height;
+	float RadarCenterX = siz_x / 2;
+	float RadarCenterY = siz_y / 2;
 	DrawCircleFilled2(xAxis, yAxis, 4, D3DCOLOR_XRGB(255, 255, 255));
 
-	DrawOutlinedBox2(FVector(xAxis, yAxis, 0), siz.x, siz.y, D3DCOLOR_XRGB(255, 255, 255));
-	DrawFilledRect2(xAxis - RadarCenterX, yAxis - RadarCenterY, siz.x, siz.y, D3DCOLOR_ARGB(20, 0, 0, 0));
+	DrawOutlinedBox2(FVector(xAxis - RadarCenterX, yAxis - RadarCenterY, 0), siz_x, siz_y, D3DCOLOR_XRGB(255, 255, 255));
+	DrawFilledRect2(xAxis - RadarCenterX, yAxis - RadarCenterY, siz_x, siz_y, D3DCOLOR_ARGB(20, 0, 0, 0));
 	DrawLine(xAxis, yAxis, xAxis - RadarCenterX, yAxis - RadarCenterY, D3DCOLOR_XRGB(0, 0, 0), 1);
 	DrawLine(xAxis, yAxis, xAxis + RadarCenterX, yAxis - RadarCenterY, D3DCOLOR_XRGB(0, 0, 0), 1);
 	DrawLine(xAxis - RadarCenterX, yAxis, xAxis + RadarCenterX, yAxis, D3DCOLOR_XRGB(0, 0, 0), 1);
@@ -922,17 +918,16 @@ void DrawRadarHUD(int xAxis, int yAxis, int width, int height)
 
 }
 
-// 绘制雷达点
 void DrawRadar(ImVec2 pos, FVector LocalPos, FVector EntityPos, D3DCOLOR EntityColor)
 {
 	auto radar_posX = pos.x;
 	auto radar_posY = pos.y;
-	FRotator camrot = APawn->RelativeRotation(Globals::LocalPlayer);
+	FRotator camrot = APawn->RelativeRotation(GameGlobals::LocalPlayer);
 	auto Radar2D = WorldRadar(LocalPos, EntityPos, camrot.Yaw, radar_posX, radar_posY, 100.f);
 	ImGui::GetBackgroundDrawList()->AddCircleFilled(ImVec2(Radar2D.x, Radar2D.y), 2, EntityColor, 0);
 }
 
-// ESP颜色数组
+// ESP
 inline float espcolor[] = { 1.00f,0.00f,0.00f,1.00f };
 inline float espcolor2[] = { 0.00f,1.00f,0.00f,1.00f };
 inline float headcolor[] = { 1.00f,1.00f,1.00f,1.00f };
@@ -951,7 +946,7 @@ inline int AimFOV = 30;
 inline float smooth = 2;
 
 
-// 获取模块基址
+// 
 uintptr_t GetModuleBaseAddress(DWORD procId, const char* modName)
 {
 	uintptr_t modBaseAddr = 0;
@@ -976,46 +971,32 @@ uintptr_t GetModuleBaseAddress(DWORD procId, const char* modName)
 	return modBaseAddr;
 }
 
-// 宽字符转字符
-char* wchar_to_char(const wchar_t* pwchar)
+// 
+inline std::string wchar_to_char(const wchar_t* pwchar)
 {
-	int currentCharIndex = 0;
-	char currentChar = pwchar[currentCharIndex];
-
-	while (currentChar != '\0')
-	{
-		currentCharIndex++;
-		currentChar = pwchar[currentCharIndex];
-	}
-
-	const int charCount = currentCharIndex + 1;
-
-	char* filePathC = (char*)malloc(sizeof(char) * charCount);
-
-	for (int i = 0; i < charCount; i++)
-	{
-		char character = pwchar[i];
-
-		*filePathC = character;
-
-		filePathC += sizeof(char);
-
-	}
-	filePathC += '\0';
-
-	filePathC -= (sizeof(char) * charCount);
-
-	return filePathC;
+    if (!pwchar) return std::string();
+    
+    size_t charCount = 0;
+    while (pwchar[charCount] != L'\0') {
+        charCount++;
+    }
+    
+    std::string result(charCount, '\0');
+    for (size_t i = 0; i < charCount; i++) {
+        result[i] = static_cast<char>(pwchar[i]);
+    }
+    
+    return result;
 }
 
-// 获取骨骼矩阵
+// 
 FVector LABNMTRX(int index, ValEntity player)
 {
-	size_t size = sizeof(FTransform);
-	FTransform first_bone, comp_to_world;
+	size_t size = sizeof(UE4Structs::FTransform);
+	UE4Structs::FTransform first_bone, comp_to_world;
 
-	first_bone = readv<FTransform>(player.bone_array + (0x30 * index));
-	comp_to_world = readv<FTransform>(player.mesh + offsets::component_to_world);
+	first_bone = readv<UE4Structs::FTransform>(player.bone_array + (0x30 * index));
+	comp_to_world = readv<UE4Structs::FTransform>(player.mesh + offsets::component_to_world);
 
 	D3DMATRIX matrix = LAmth::MatrixMultiplication(first_bone.ToMatrixWithScale(), comp_to_world.ToMatrixWithScale());
 	return FVector(matrix._41, matrix._42, matrix._43);
@@ -1024,7 +1005,7 @@ FVector LABNMTRX(int index, ValEntity player)
 
 static int Spin = 0;
 
-// 作弊主循环
+// Main cheat loop
 auto CheatLoop() -> void
 {
 	int closestplayer = 1337;
@@ -1036,36 +1017,35 @@ auto CheatLoop() -> void
 	D3DCOLOR HeadColor = FLOAT4TOD3DCOLOR(headcolor);
 	D3DCOLOR EspLineColor = FLOAT4TOD3DCOLOR(espline);
 	D3DCOLOR ItemColor = FLOAT4TOD3DCOLOR(itemcolor);
-	Control_Rotation = readv<Vector3>(Globals::PlayerController + offsets::control_rotation);
-	auto ViewInfo = readv<FMinimalViewInfo>(Globals::PlayerCameraManager + offsets::camera_private);
+	CheatGlobals::Control_Rotation = readv<FVector>(GameGlobals::PlayerController + offsets::control_rotation);
+	auto ViewInfo = readv<UE4Structs::FMinimalViewInfo>(GameGlobals::PlayerCameraManager + offsets::camera_private);
 
-	Camera_Rotation = { ViewInfo.Rotation.x,ViewInfo.Rotation.y,ViewInfo.Rotation.z };
-	CameraPosition = { ViewInfo.Location.x,ViewInfo.Location.y,ViewInfo.Location.z };
+	CheatGlobals::Camera_Rotation = { ViewInfo.Rotation.x,ViewInfo.Rotation.y,ViewInfo.Rotation.z };
+	CheatGlobals::CameraPosition = { ViewInfo.Location.x,ViewInfo.Location.y,ViewInfo.Location.z };
 
-	// 绘制雷达
+	// 
 	if (Settings::Visuals::bRadar)
 	{
 		DrawRadarHUD(Width * 0.9, Height * 0.15, 200, 200);
 	}
 
-	// 遍历物品/炸弹
-	for (ValEntity2 ValEntityList2 : ValList2)
+	// FIX: 【线程安全】使用GetSnapshot获取数据副本
+	for (ValEntity2 ValEntityList2 : GetValList2().GetSnapshot())
 	{
 		int asdfga = readv<int>(ValEntityList2.Actor + 0x18);
 		std::string agent_name = get_fname(asdfga);
 		auto RelativeLocation = APawn->RelativeLocation(ValEntityList2.Actor);
-		auto RelativeLocationsw = APawn->RelativeLocation(Globals::LocalPlayer);
+		auto RelativeLocationsw = APawn->RelativeLocation(GameGlobals::LocalPlayer);
 		auto RelativeLocationProjected = UE4::SDK::ProjectWorldToScreen(RelativeLocation);
 
-		// 地面物品
+		// 
 		if (strstr(agent_name.c_str(), skCrypt("EquippableGroundPickup_C"))) {
 			if (Settings::Visuals::bItem)
 			{
 				BoxCac({ RelativeLocation.x,RelativeLocation.y,RelativeLocation.z }, ItemColor, 10, 80, 1);
 			}
 		}
-		// 爆能器
-		else if (strstr(agent_name.c_str(), skCrypt("TimedBomb_C")))
+		// ?		else if (strstr(agent_name.c_str(), skCrypt("TimedBomb_C")))
 		{
 			float timer = readv<float>(ValEntityList2.Actor + offsets::spike_timer);
 			if (Settings::Visuals::bTimer)
@@ -1091,10 +1071,11 @@ auto CheatLoop() -> void
 		}
 	}
 
-	// 遍历玩家
-	for (int x = 0; x < ValList.size(); x++)
+	// FIX: 【线程安全】使用GetSnapshot获取数据副本
+	auto valListSnapshot = GetValList().GetSnapshot();
+	for (size_t x = 0; x < valListSnapshot.size(); x++)
 	{
-		ValEntity ValEntityList = ValList[x];
+		ValEntity ValEntityList = valListSnapshot[x];
 
 		auto SkeletalMesh = APrivatePawn->USkeletalMeshComponent(ValEntityList.Actor);
 		auto Health = APawn->Health(ValEntityList.Actor);
@@ -1105,7 +1086,7 @@ auto CheatLoop() -> void
 		FVector head_w2s = UE4::SDK::ProjectWorldToScreen(head);
 
 		auto RelativeLocation = APawn->RelativeLocation(ValEntityList.Actor);
-		auto RelativeLocationLocal = APawn->RelativeLocation(Globals::LocalPlayer);
+		auto RelativeLocationLocal = APawn->RelativeLocation(GameGlobals::LocalPlayer);
 		auto RelativeLocationProjected = UE4::SDK::ProjectWorldToScreen(RelativeLocation);
 
 
@@ -1119,7 +1100,7 @@ auto CheatLoop() -> void
 		auto RootBoneProjected2 = UE4::SDK::ProjectWorldToScreen(FVector(RootBone.x, RootBone.y, RootBone.z - 15));
 		auto weaponProjected = UE4::SDK::ProjectWorldToScreen(FVector(RootBone.x, RootBone.y, RootBone.z - 55));
 		auto namewProjected = UE4::SDK::ProjectWorldToScreen(FVector(HeadBone.x, HeadBone.y, HeadBone.z + 60));
-		float Distance = Globals::MyRelativeLocation.Distance(RelativeLocation) * 0.01F;
+		float Distance = GameGlobals::MyRelativeLocation.Distance(RelativeLocation) * 0.01F;
 		float BoxHeight = abs(HeadBoneProjected.y - RootBoneProjected.y);
 		float BoxWidth = BoxHeight * 0.50;
 
@@ -1127,10 +1108,9 @@ auto CheatLoop() -> void
 		bool is_bot = bone_count == 103;
 
 		int TeamID = APawn->TeamID(ValEntityList.Actor);
-		bool teamcheck = TeamID == Globals::MyTeamID;
+		bool teamcheck = TeamID == GameGlobals::MyTeamID;
 
-		// 死斗模式检查
-		if (!Settings::Visuals::bDeathmatch)
+		// ?		if (!Settings::Visuals::bDeathmatch)
 		{
 			if (teamcheck && !is_bot) {
 				continue;
@@ -1145,7 +1125,7 @@ auto CheatLoop() -> void
 		bool vischeck = last_render_time + fVisionTick >= last_submit_time;
 
 
-		// 获取武器信息
+		// 
 		uintptr_t invcentoty = readv<uintptr_t>(ValEntityList.Actor + offsets::inventory);
 		uintptr_t silahim = readv<uintptr_t>(invcentoty + offsets::current_equippable);
 		std::string agent_name = std::string(skCrypt(""));
@@ -1180,7 +1160,7 @@ auto CheatLoop() -> void
 
 		if (dormant != 1)
 		{
-			// 绘制连线
+			// 
 			if (Settings::Visuals::bSnaplines)
 			{
 				if (selectedLine == 0 || selectedLine == 1)
@@ -1189,7 +1169,7 @@ auto CheatLoop() -> void
 					DrawTracers(RootBoneProjected, EspLineColor);
 
 			}
-			// 绘制方框
+			// 
 			if (Settings::Visuals::bBox)
 			{
 				if (selectedBox == 0)
@@ -1222,15 +1202,15 @@ auto CheatLoop() -> void
 			}
 
 
-			// 绘制生命值条
+			// 
 			if (Settings::Visuals::bHealth)
 				DrawHealthBar(RelativeLocationProjected, BoxWidth, BoxHeight, Health.hp, RelativeDistance, Health.hp);
 
-			// 绘制距离
+			// 
 			if (Settings::Visuals::bDistance && !Settings::Visuals::bName)
 				DrawDistance(weaponProjected, Distance);
 
-			// 绘制名称
+			// 
 			if (Settings::Visuals::bName)
 			{
 				char dist[64];
@@ -1244,7 +1224,7 @@ auto CheatLoop() -> void
 					DrawPNL(namewProjected, Distance, std::string(agent_name).c_str());
 				}
 			}
-			// 绘制武器名称
+			// 
 			if (Settings::Visuals::bWepName)
 			{
 				char dist[64];
@@ -1252,20 +1232,18 @@ auto CheatLoop() -> void
 				DrawWPN(weaponProjected, std::string(weapon_name + std::string(skCrypt(" ")) + std::string(weapon_string).c_str()));
 			}
 
-			// 绘制骨骼
+			// 
 			if (Settings::Visuals::bSkeleton)
 				renderBones(SkeletalMesh, SkeletonColor);
 
-			// 绘制雷达点
-			if (Settings::Visuals::bRadar)
+			// ?			if (Settings::Visuals::bRadar)
 				DrawRadar(ImVec2(Width * 0.9, Height * 0.15 ), RelativeLocationLocal, RelativeLocation,D3DCOLOR_XRGB(255,0,0));
 
-			// 绘制头部方框
+			// 
 			if (Settings::Visuals::bHeadBox)
 				ImGui::GetForegroundDrawList()->AddCircleFilled({HeadBoneProjected.x, HeadBoneProjected.y}, 50 / Distance, HeadColor, 0);
 
-			// 绘制方向线
-			if (Settings::Visuals::bDirectline)
+			// ?			if (Settings::Visuals::bDirectline)
 			{
 				FRotator camrot = APawn->RelativeRotation(ValEntityList.Actor);
 				int DirectionLineSize = 200;
@@ -1280,8 +1258,7 @@ auto CheatLoop() -> void
 				BoxCac(end, D3DCOLOR_XRGB(0, 255, 0), 10, 30, 1);
 			}
 
-			// 触发器
-			if (Settings::Visuals::bTrigger)
+			// ?			if (Settings::Visuals::bTrigger)
 			{
 				int bonecount = readv<int>(SkeletalMesh + offsets::bone_count);
 				for (int b = 1; b < bonecount; b++) {
@@ -1293,8 +1270,8 @@ auto CheatLoop() -> void
 					bonePos_w2s_relative.y = bonePos_w2s.y - ScreenCenterY;
 
 					float screen_width = GetSystemMetrics(SM_CXSCREEN);
-					float screen_height = GetSystemMetrics(SM_CYSCREEN);
-					Vector3 punchAngle = (Camera_Rotation - Control_Rotation).Clamp();
+				float screen_height = GetSystemMetrics(SM_CYSCREEN);
+				FVector punchAngle = (CheatGlobals::Camera_Rotation - CheatGlobals::Control_Rotation).Clamp();
 					int centerX = screen_width / 2;
 					int centerY = screen_height / 2;
 
@@ -1314,8 +1291,7 @@ auto CheatLoop() -> void
 				}
 			}
 
-			// 计算最近目标
-			FVector head = LABNMTRX(8, ValEntityList);
+			// ?			FVector head = LABNMTRX(8, ValEntityList);
 			FVector head_w2s = UE4::SDK::ProjectWorldToScreen(head);
 
 			float delta_x = head_w2s.x - (Width / 2.f);
@@ -1330,18 +1306,19 @@ auto CheatLoop() -> void
 
 	}
 
-	// 自瞄逻辑(无后坐力控制)
+	// FIX: 【线程安全】使用GetSnapshot获取数据副本
+	auto valListSnapshot2 = GetValList().GetSnapshot();
 	if (Settings::Visuals::Aimbott && !Settings::Visuals::RCSOpen && closestplayer != 1337)
 	{
 		FVector bone;
 
-		ValEntity this_player = ValList[closestplayer];
+		ValEntity this_player = valListSnapshot2[closestplayer];
 
 		FVector head = LABNMTRX(8, this_player);
 		FVector chest = LABNMTRX(6, this_player);
 		FVector pelvis = LABNMTRX(3, this_player);
 
-		// 骨骼选择
+		// 
 		if (Settings::Visuals::boneselect == 0)
 		{
 			bone = head;
@@ -1364,7 +1341,7 @@ auto CheatLoop() -> void
 			return;
 		}
 
-		FVector localView = readv<FVector>(Globals::PlayerController + offsets::control_rotation);
+		FVector localView = readv<FVector>(GameGlobals::PlayerController + offsets::control_rotation);
 		FVector vecCaclculatedAngles = fhgfsdhkfshdghfsd205(Camera::CameraLocation, bone);
 		FVector angleEx = CaadadalcAngle(Camera::CameraLocation, bone);
 		FVector fin = FVector(vecCaclculatedAngles.y, angleEx.y, 0);
@@ -1377,23 +1354,23 @@ auto CheatLoop() -> void
 
 		if (GetAsyncKeyState(AimKeyList[Settings::Visuals::keyselect]) & 0x8000)
 		{
-			write<FVector>(Globals::PlayerController + offsets::control_rotation, TargetAngle);
+			write<FVector>(GameGlobals::PlayerController + offsets::control_rotation, TargetAngle);
 
 		}
 	}
 
-	// 自瞄逻辑(带后坐力控制)
+	// ()
 	if (Settings::Visuals::Aimbott && Settings::Visuals::RCSOpen && closestplayer != 1337)
 	{
 		FVector bone;
 
-		ValEntity this_player = ValList[closestplayer];
+		ValEntity this_player = valListSnapshot2[closestplayer];
 
 		FVector head = LABNMTRX(8, this_player);
 		FVector chest = LABNMTRX(6, this_player);
 		FVector pelvis = LABNMTRX(3, this_player);
 
-		// 骨骼选择
+		// 
 		if (Settings::Visuals::boneselect == 0)
 		{
 			bone = head;
@@ -1434,11 +1411,11 @@ auto CheatLoop() -> void
 
 	}
 
-	// 绘制后坐力指示器
 	if (Settings::Visuals::bCross)
 		drawRecoil();
-	// 绘制FOV圈
 	if (Settings::Visuals::bFov)
 		ImGui::GetForegroundDrawList()->AddCircle(ImVec2(ScreenCenterX, ScreenCenterY), AimFOV * 2, ImColor(255, 255, 255), 0, 2);
 
 }
+
+} // namespace Cheat

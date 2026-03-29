@@ -1,10 +1,3 @@
-/**
- * @file AntiVM.hpp
- * @brief 反虚拟机检测模块
- * 
- * 提供多种虚拟机检测方法，用于检测程序是否运行在虚拟环境中。
- * 包括 CPUID 检测、注册表检测、进程检测、MAC 地址检测等技术。
- */
 #pragma once
 
 #include <Windows.h>
@@ -13,6 +6,7 @@
 #include <string>
 #include <vector>
 #include <Iphlpapi.h>
+#include <iostream>
 #include "../skStr.h"
 
 #pragma comment(lib, "iphlpapi.lib")
@@ -21,43 +15,36 @@ namespace AntiVM
 {
     namespace Detail
     {
-        /// 虚拟机检测标志
         inline bool g_vmDetected = false;
-        /// 检测到的虚拟机信息
         inline std::string g_detectedVM = "";
     }
 
-    /**
-     * @brief 检查虚拟机进程
-     * 
-     * 扫描系统中是否存在已知的虚拟机相关进程
-     * 
-     * @return true 检测到虚拟机进程
-     * @return false 未检测到虚拟机进程
-     */
     inline bool CheckVMProcesses()
     {
-        // 已知的虚拟机进程列表
+        std::cout << "[AntiVM] Checking VM processes..." << std::endl;
         const char* vmProcesses[] = {
-            skCrypt("vmtoolsd.exe"),      // VMware Tools 服务
-            skCrypt("vmwaretray.exe"),    // VMware 托盘程序
-            skCrypt("vmwareuser.exe"),    // VMware 用户进程
-            skCrypt("VGAuthService.exe"), // VMware VGAuth 服务
-            skCrypt("vmacthlp.exe"),      // VMware 激活助手
-            skCrypt("VBoxService.exe"),   // VirtualBox 服务
-            skCrypt("VBoxTray.exe"),      // VirtualBox 托盘程序
-            skCrypt("xenservice.exe"),    // Xen 服务
-            skCrypt("qemu-ga.exe"),       // QEMU 来宾代理
-            skCrypt("prl_tools.exe"),     // Parallels Tools
-            skCrypt("prl_cc.exe"),        // Parallels 控制中心
-            skCrypt("SharedIntApp.exe"),  // 共享应用程序
-            skCrypt("VMSrvc.exe"),        // VM 服务
-            skCrypt("Procmon.exe")        // Process Monitor
+            skCrypt("vmtoolsd.exe"),
+            skCrypt("vmwaretray.exe"),
+            skCrypt("vmwareuser.exe"),
+            skCrypt("VGAuthService.exe"),
+            skCrypt("vmacthlp.exe"),
+            skCrypt("VBoxService.exe"),
+            skCrypt("VBoxTray.exe"),
+            skCrypt("xenservice.exe"),
+            skCrypt("qemu-ga.exe"),
+            skCrypt("prl_tools.exe"),
+            skCrypt("prl_cc.exe"),
+            skCrypt("SharedIntApp.exe"),
+            skCrypt("VMSrvc.exe"),
+            skCrypt("Procmon.exe")
         };
 
         HANDLE hSnapshot = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
         if (hSnapshot == INVALID_HANDLE_VALUE)
+        {
+            std::cout << "[AntiVM] Failed to create process snapshot" << std::endl;
             return false;
+        }
 
         PROCESSENTRY32 pe32 = { sizeof(PROCESSENTRY32) };
         bool detected = false;
@@ -70,6 +57,7 @@ namespace AntiVM
                 {
                     if (_stricmp(pe32.szExeFile, vmProc) == 0)
                     {
+                        std::cout << "[AntiVM] DETECTED VM Process: " << pe32.szExeFile << std::endl;
                         Detail::g_detectedVM = std::string(skCrypt("VM Process: ")) + pe32.szExeFile;
                         Detail::g_vmDetected = true;
                         detected = true;
@@ -80,37 +68,30 @@ namespace AntiVM
             } while (Process32Next(hSnapshot, &pe32));
         }
         CloseHandle(hSnapshot);
+        if (!detected) std::cout << "[AntiVM] No VM processes found" << std::endl;
         return detected;
     }
 
-    /**
-     * @brief 检查虚拟机注册表键
-     * 
-     * 检查注册表中是否存在虚拟机相关的键值
-     * 
-     * @return true 检测到虚拟机注册表键
-     * @return false 未检测到虚拟机注册表键
-     */
     inline bool CheckVMRegistry()
     {
+        std::cout << "[AntiVM] Checking VM registry keys..." << std::endl;
         HKEY hKey;
-        // 已知的虚拟机注册表键列表
         const char* vmKeys[] = {
-            skCrypt("HARDWARE\\ACPI\\DSDT\\VBOX__"),                    // VirtualBox DSDT
-            skCrypt("HARDWARE\\ACPI\\FADT\\VBOX__"),                    // VirtualBox FADT
-            skCrypt("HARDWARE\\ACPI\\RSDT\\VBOX__"),                    // VirtualBox RSDT
-            skCrypt("SYSTEM\\CurrentControlSet\\Services\\VBoxGuest"),  // VirtualBox 来宾驱动
-            skCrypt("SYSTEM\\CurrentControlSet\\Services\\VBoxMouse"),  // VirtualBox 鼠标驱动
-            skCrypt("SYSTEM\\CurrentControlSet\\Services\\VBoxSF"),     // VirtualBox 共享文件夹
-            skCrypt("SYSTEM\\CurrentControlSet\\Services\\VBoxVideo"),  // VirtualBox 视频驱动
-            skCrypt("SYSTEM\\CurrentControlSet\\Services\\vmhgfs"),     // VMware 共享文件夹
-            skCrypt("SYSTEM\\CurrentControlSet\\Services\\VMMEMCTL"),   // VMware 内存控制
-            skCrypt("SYSTEM\\CurrentControlSet\\Services\\vmrawdsk"),   // VMware 原始磁盘
-            skCrypt("SYSTEM\\CurrentControlSet\\Services\\vmusbmouse"), // VMware USB 鼠标
-            skCrypt("SOFTWARE\\VMware, Inc.\\VMware Tools"),            // VMware Tools
-            skCrypt("SOFTWARE\\Oracle\\VirtualBox Guest Additions"),    // VirtualBox 增强功能
-            skCrypt("SOFTWARE\\Wine"),                                   // Wine 兼容层
-            skCrypt("SOFTWARE\\Microsoft\\Virtual Machine\\Guest\\Parameters")  // Hyper-V 参数
+            skCrypt("HARDWARE\\ACPI\\DSDT\\VBOX__"),
+            skCrypt("HARDWARE\\ACPI\\FADT\\VBOX__"),
+            skCrypt("HARDWARE\\ACPI\\RSDT\\VBOX__"),
+            skCrypt("SYSTEM\\CurrentControlSet\\Services\\VBoxGuest"),
+            skCrypt("SYSTEM\\CurrentControlSet\\Services\\VBoxMouse"),
+            skCrypt("SYSTEM\\CurrentControlSet\\Services\\VBoxSF"),
+            skCrypt("SYSTEM\\CurrentControlSet\\Services\\VBoxVideo"),
+            skCrypt("SYSTEM\\CurrentControlSet\\Services\\vmhgfs"),
+            skCrypt("SYSTEM\\CurrentControlSet\\Services\\VMMEMCTL"),
+            skCrypt("SYSTEM\\CurrentControlSet\\Services\\vmrawdsk"),
+            skCrypt("SYSTEM\\CurrentControlSet\\Services\\vmusbmouse"),
+            skCrypt("SOFTWARE\\VMware, Inc.\\VMware Tools"),
+            skCrypt("SOFTWARE\\Oracle\\VirtualBox Guest Additions"),
+            skCrypt("SOFTWARE\\Wine"),
+            skCrypt("SOFTWARE\\Microsoft\\Virtual Machine\\Guest\\Parameters")
         };
 
         for (const char* key : vmKeys)
@@ -118,38 +99,25 @@ namespace AntiVM
             if (RegOpenKeyExA(HKEY_LOCAL_MACHINE, key, 0, KEY_READ, &hKey) == ERROR_SUCCESS)
             {
                 RegCloseKey(hKey);
+                std::cout << "[AntiVM] DETECTED VM Registry: " << key << std::endl;
                 Detail::g_detectedVM = std::string(skCrypt("VM Registry: ")) + key;
                 Detail::g_vmDetected = true;
                 return true;
             }
         }
+        std::cout << "[AntiVM] No VM registry keys found" << std::endl;
         return false;
     }
 
-    /**
-     * @brief 使用 CPUID 指令检测虚拟机
-     * 
-     * 通过 CPUID 指令检测虚拟机特征：
-     * 1. 检查 Hypervisor 位 (ECX 第 31 位)
-     * 2. 检查 CPU 供应商字符串
-     * 
-     * @return true 检测到虚拟机
-     * @return false 未检测到虚拟机
-     */
     inline bool CheckCPUID()
     {
+        std::cout << "[AntiVM] Checking CPUID..." << std::endl;
         int cpuInfo[4];
         
-        // 检查 Hypervisor 存在位 (功能号 1, ECX 第 31 位)
         __cpuid(cpuInfo, 1);
-        if ((cpuInfo[2] >> 31) & 1)
-        {
-            Detail::g_detectedVM = skCrypt("CPUID Hypervisor bit set");
-            Detail::g_vmDetected = true;
-            return true;
-        }
+        bool hypervisorBit = (cpuInfo[2] >> 31) & 1;
+        std::cout << "[AntiVM] CPUID Hypervisor bit: " << (hypervisorBit ? "SET (VM detected)" : "NOT set (physical machine)") << std::endl;
 
-        // 获取虚拟机供应商字符串 (功能号 0x40000000)
         __cpuid(cpuInfo, 0x40000000);
         char vendor[13];
         memcpy(vendor, &cpuInfo[1], 4);
@@ -157,62 +125,73 @@ namespace AntiVM
         memcpy(vendor + 8, &cpuInfo[3], 4);
         vendor[12] = '\0';
 
-        // 已知的虚拟机供应商字符串
-        const char* vmVendors[] = {
-            skCrypt("VMwareVMware"),    // VMware
-            skCrypt("Microsoft Hv"),    // Hyper-V
-            skCrypt("KVMKVMKVM"),       // KVM
-            skCrypt("XenVMMXenVMM"),    // Xen
-            skCrypt("prl hyperv"),      // Parallels
-            skCrypt("VBoxVBoxVBox"),    // VirtualBox
-            skCrypt("QEMUVBOX")         // QEMU
+        std::cout << "[AntiVM] CPUID Hypervisor Vendor: \"" << vendor << "\"" << std::endl;
+
+        struct VMInfo {
+            const char* vendorPattern;
+            const char* name;
         };
 
-        for (const char* vmVendor : vmVendors)
+        VMInfo vmList[] = {
+            {"VMwareVMware", "VMware Workstation/ESXi"},
+            {"Microsoft Hv", "Microsoft Hyper-V"},
+            {"KVMKVMKVM", "KVM/QEMU"},
+            {"XenVMMXenVMM", "Xen"},
+            {"prl hyperv", "Parallels"},
+            {"VBoxVBoxVBox", "Oracle VirtualBox"},
+            {"QEMUVBOX", "QEMU"}
+        };
+
+        for (int i = 0; i < 7; i++)
         {
-            if (strstr(vendor, vmVendor) != nullptr)
+            if (strstr(vendor, vmList[i].vendorPattern) != nullptr)
             {
-                Detail::g_detectedVM = std::string(skCrypt("CPUID Vendor: ")) + vendor;
+                std::cout << "[AntiVM] DETECTED VM Type: " << vmList[i].name << std::endl;
+                Detail::g_detectedVM = std::string("VM Type: ") + vmList[i].name + " (Vendor: " + vendor + ")";
                 Detail::g_vmDetected = true;
                 return true;
             }
         }
 
+        if (hypervisorBit)
+        {
+            std::cout << "[AntiVM] DETECTED Hypervisor bit set but vendor unknown: " << vendor << std::endl;
+            Detail::g_detectedVM = std::string("Unknown Hypervisor (Vendor: ") + vendor + ")";
+            Detail::g_vmDetected = true;
+            return true;
+        }
+
+        std::cout << "[AntiVM] CPUID check passed - No hypervisor detected" << std::endl;
         return false;
     }
 
-    /**
-     * @brief 检查虚拟机驱动模块
-     * 
-     * 扫描当前进程加载的模块中是否存在虚拟机驱动
-     * 
-     * @return true 检测到虚拟机驱动
-     * @return false 未检测到虚拟机驱动
-     */
     inline bool CheckVMDrivers()
     {
-        // 已知的虚拟机驱动列表
+        std::cout << "[AntiVM] Checking VM driver modules..." << std::endl;
         const char* vmDrivers[] = {
-            skCrypt("VBoxGuest"),      // VirtualBox 来宾驱动
-            skCrypt("VBoxMouse"),      // VirtualBox 鼠标驱动
-            skCrypt("VBoxSF"),         // VirtualBox 共享文件夹
-            skCrypt("VBoxVideo"),      // VirtualBox 视频驱动
-            skCrypt("vmhgfs"),         // VMware 共享文件夹
-            skCrypt("vmmemctl"),       // VMware 内存控制
-            skCrypt("vmrawdsk"),       // VMware 原始磁盘
-            skCrypt("vmusbmouse"),     // VMware USB 鼠标
-            skCrypt("vmx_svga"),       // VMware SVGA 驱动
-            skCrypt("vmxnet"),         // VMware 网络驱动
-            skCrypt("vmxnet3"),        // VMware 网络驱动 v3
-            skCrypt("vmci"),           // VMware CI 驱动
-            skCrypt("vsepflt"),        // VMware EP 过滤器
-            skCrypt("vnetflt"),        // VMware 网络过滤器
-            skCrypt("vmdebug")         // VMware 调试驱动
+            skCrypt("VBoxGuest"),
+            skCrypt("VBoxMouse"),
+            skCrypt("VBoxSF"),
+            skCrypt("VBoxVideo"),
+            skCrypt("vmhgfs"),
+            skCrypt("vmmemctl"),
+            skCrypt("vmrawdsk"),
+            skCrypt("vmusbmouse"),
+            skCrypt("vmx_svga"),
+            skCrypt("vmxnet"),
+            skCrypt("vmxnet3"),
+            skCrypt("vmci"),
+            skCrypt("vsepflt"),
+            skCrypt("vnetflt"),
+            skCrypt("vmdebug")
         };
 
         HANDLE hSnapshot = CreateToolhelp32Snapshot(TH32CS_SNAPMODULE | TH32CS_SNAPMODULE32, GetCurrentProcessId());
         if (hSnapshot == INVALID_HANDLE_VALUE)
+        {
+            std::cout << "[AntiVM] Failed to create module snapshot" << std::endl;
             return false;
+        }
 
         MODULEENTRY32 me32 = { sizeof(MODULEENTRY32) };
         bool detected = false;
@@ -225,6 +204,7 @@ namespace AntiVM
                 {
                     if (_stricmp(me32.szModule, vmDriver) == 0)
                     {
+                        std::cout << "[AntiVM] DETECTED VM Driver: " << me32.szModule << std::endl;
                         Detail::g_detectedVM = std::string(skCrypt("VM Driver: ")) + me32.szModule;
                         Detail::g_vmDetected = true;
                         detected = true;
@@ -235,34 +215,28 @@ namespace AntiVM
             } while (Module32Next(hSnapshot, &me32));
         }
         CloseHandle(hSnapshot);
+        if (!detected) std::cout << "[AntiVM] No VM driver modules found" << std::endl;
         return detected;
     }
 
-    /**
-     * @brief 检查虚拟机 MAC 地址
-     * 
-     * 检查网络适配器的 MAC 地址是否属于已知的虚拟机厂商
-     * 
-     * VMware: 00:0C:29, 00:50:56, 00:05:69
-     * VirtualBox: 08:00:27
-     * Hyper-V: 00:15:5D
-     * Parallels: 00:1C:42
-     * QEMU: 52:54:00
-     * 
-     * @return true 检测到虚拟机 MAC 地址
-     * @return false 未检测到虚拟机 MAC 地址
-     */
     inline bool CheckVMMacAddress()
     {
+        std::cout << "[AntiVM] Checking MAC addresses..." << std::endl;
         DWORD dwSize = 0;
         if (GetAdaptersInfo(nullptr, &dwSize) != ERROR_BUFFER_OVERFLOW)
+        {
+            std::cout << "[AntiVM] No network adapters found" << std::endl;
             return false;
+        }
 
         std::vector<BYTE> buffer(dwSize);
         PIP_ADAPTER_INFO pAdapterInfo = (PIP_ADAPTER_INFO)buffer.data();
         
         if (GetAdaptersInfo(pAdapterInfo, &dwSize) != ERROR_SUCCESS)
+        {
+            std::cout << "[AntiVM] Failed to get adapter info" << std::endl;
             return false;
+        }
 
         PIP_ADAPTER_INFO pAdapter = pAdapterInfo;
         while (pAdapter)
@@ -270,119 +244,98 @@ namespace AntiVM
             BYTE mac[6];
             memcpy(mac, pAdapter->Address, 6);
 
-            // 检查已知的虚拟机 MAC 地址前缀
-            if ((mac[0] == 0x00 && mac[1] == 0x0C && mac[2] == 0x29) ||  // VMware
-                (mac[0] == 0x00 && mac[1] == 0x50 && mac[2] == 0x56) ||  // VMware
-                (mac[0] == 0x00 && mac[1] == 0x05 && mac[2] == 0x69) ||  // VMware
-                (mac[0] == 0x08 && mac[1] == 0x00 && mac[2] == 0x27) ||  // VirtualBox
-                (mac[0] == 0x00 && mac[1] == 0x15 && mac[2] == 0x5D) ||  // Hyper-V
-                (mac[0] == 0x00 && mac[1] == 0x1C && mac[2] == 0x42) ||  // Parallels
-                (mac[0] == 0x52 && mac[1] == 0x54 && mac[2] == 0x00))    // QEMU
+            if ((mac[0] == 0x00 && mac[1] == 0x0C && mac[2] == 0x29) ||
+                (mac[0] == 0x00 && mac[1] == 0x50 && mac[2] == 0x56) ||
+                (mac[0] == 0x00 && mac[1] == 0x05 && mac[2] == 0x69) ||
+                (mac[0] == 0x08 && mac[1] == 0x00 && mac[2] == 0x27) ||
+                (mac[0] == 0x00 && mac[1] == 0x15 && mac[2] == 0x5D) ||
+                (mac[0] == 0x00 && mac[1] == 0x1C && mac[2] == 0x42) ||
+                (mac[0] == 0x52 && mac[1] == 0x54 && mac[2] == 0x00))
             {
+                std::cout << "[AntiVM] DETECTED VM MAC Address" << std::endl;
                 Detail::g_detectedVM = skCrypt("VM MAC Address detected");
                 Detail::g_vmDetected = true;
                 return true;
             }
             pAdapter = pAdapter->Next;
         }
+        std::cout << "[AntiVM] No VM MAC addresses found" << std::endl;
         return false;
     }
 
-    /**
-     * @brief 检查磁盘大小
-     * 
-     * 虚拟机的磁盘通常较小，如果磁盘小于 60GB 可能是虚拟机
-     * 
-     * @return true 检测到小磁盘 (可能是虚拟机)
-     * @return false 磁盘大小正常
-     */
     inline bool CheckVMDiskSize()
     {
+        std::cout << "[AntiVM] Checking disk size..." << std::endl;
         ULARGE_INTEGER freeBytesAvailable, totalNumberOfBytes, totalNumberOfFreeBytes;
         
         if (GetDiskFreeSpaceExA(skCrypt("C:\\"), &freeBytesAvailable, &totalNumberOfBytes, &totalNumberOfFreeBytes))
         {
             ULONGLONG totalGB = totalNumberOfBytes.QuadPart / (1024 * 1024 * 1024);
+            std::cout << "[AntiVM] Disk size: " << totalGB << " GB" << std::endl;
             if (totalGB < 60)
             {
+                std::cout << "[AntiVM] DETECTED Small disk (likely VM)" << std::endl;
                 Detail::g_detectedVM = skCrypt("Small disk size (likely VM)");
                 Detail::g_vmDetected = true;
                 return true;
             }
         }
+        std::cout << "[AntiVM] Disk size check passed" << std::endl;
         return false;
     }
 
-    /**
-     * @brief 检查虚拟机文件
-     * 
-     * 检查系统中是否存在虚拟机相关的驱动文件
-     * 
-     * @return true 检测到虚拟机文件
-     * @return false 未检测到虚拟机文件
-     */
     inline bool CheckVMFiles()
     {
-        // 已知的虚拟机驱动文件列表
+        std::cout << "[AntiVM] Checking VM driver files..." << std::endl;
         const char* vmFiles[] = {
-            skCrypt("C:\\Windows\\System32\\drivers\\vmmouse.sys"),   // VMware 鼠标驱动
-            skCrypt("C:\\Windows\\System32\\drivers\\vmhgfs.sys"),    // VMware 共享文件夹
-            skCrypt("C:\\Windows\\System32\\drivers\\VBoxMouse.sys"), // VirtualBox 鼠标驱动
-            skCrypt("C:\\Windows\\System32\\drivers\\VBoxGuest.sys"), // VirtualBox 来宾驱动
-            skCrypt("C:\\Windows\\System32\\drivers\\VBoxSF.sys"),    // VirtualBox 共享文件夹
-            skCrypt("C:\\Windows\\System32\\drivers\\VBoxVideo.sys"), // VirtualBox 视频驱动
-            skCrypt("C:\\Windows\\System32\\drivers\\vmsrvc.sys"),    // VM 服务
-            skCrypt("C:\\Windows\\System32\\drivers\\vpc-s3.sys"),    // Virtual PC S3
-            skCrypt("C:\\Windows\\System32\\drivers\\vpcusb.sys"),    // Virtual PC USB
-            skCrypt("C:\\Windows\\System32\\drivers\\vmci.sys")       // VMware CI
+            skCrypt("C:\\Windows\\System32\\drivers\\vmmouse.sys"),
+            skCrypt("C:\\Windows\\System32\\drivers\\vmhgfs.sys"),
+            skCrypt("C:\\Windows\\System32\\drivers\\VBoxMouse.sys"),
+            skCrypt("C:\\Windows\\System32\\drivers\\VBoxGuest.sys"),
+            skCrypt("C:\\Windows\\System32\\drivers\\VBoxSF.sys"),
+            skCrypt("C:\\Windows\\System32\\drivers\\VBoxVideo.sys"),
+            skCrypt("C:\\Windows\\System32\\drivers\\vmsrvc.sys"),
+            skCrypt("C:\\Windows\\System32\\drivers\\vpc-s3.sys"),
+            skCrypt("C:\\Windows\\System32\\drivers\\vpcusb.sys"),
+            skCrypt("C:\\Windows\\System32\\drivers\\vmci.sys")
         };
 
         for (const char* file : vmFiles)
         {
-            if (GetFileAttributesA(file) != INVALID_FILE_ATTRIBUTES)
+            DWORD attr = GetFileAttributesA(file);
+            if (attr != INVALID_FILE_ATTRIBUTES)
             {
+                std::cout << "[AntiVM] DETECTED VM File exists: " << file << std::endl;
                 Detail::g_detectedVM = std::string(skCrypt("VM File: ")) + file;
                 Detail::g_vmDetected = true;
                 return true;
             }
         }
+        std::cout << "[AntiVM] No VM driver files found" << std::endl;
         return false;
     }
 
-    /**
-     * @brief 检查 Wine 兼容层
-     * 
-     * Wine 是 Linux 下的 Windows 兼容层
-     * 
-     * @return true 检测到 Wine
-     * @return false 未检测到 Wine
-     */
     inline bool CheckWine()
     {
+        std::cout << "[AntiVM] Checking for Wine..." << std::endl;
         HMODULE hNtDll = GetModuleHandleA(skCrypt("ntdll.dll"));
         if (hNtDll)
         {
-            // Wine 特有的函数
             if (GetProcAddress(hNtDll, skCrypt("wine_get_version")))
             {
+                std::cout << "[AntiVM] DETECTED Wine" << std::endl;
                 Detail::g_detectedVM = skCrypt("Wine detected");
                 Detail::g_vmDetected = true;
                 return true;
             }
         }
+        std::cout << "[AntiVM] Wine not detected" << std::endl;
         return false;
     }
 
-    /**
-     * @brief 检查系统制造商
-     * 
-     * 通过注册表检查系统制造商是否为虚拟机厂商
-     * 
-     * @return true 检测到虚拟机制造商
-     * @return false 未检测到虚拟机制造商
-     */
     inline bool CheckSystemManufacturer()
     {
+        std::cout << "[AntiVM] Checking system manufacturer..." << std::endl;
         HKEY hKey;
         char manufacturer[256] = { 0 };
         DWORD size = sizeof(manufacturer);
@@ -394,14 +347,13 @@ namespace AntiVM
             if (RegQueryValueExA(hKey, skCrypt("SystemManufacturer"), 
                 nullptr, nullptr, (LPBYTE)manufacturer, &size) == ERROR_SUCCESS)
             {
-                // 已知的虚拟机制造商列表
                 const char* vmManufacturers[] = {
-                    skCrypt("VMware"),              // VMware
-                    skCrypt("innotek"),             // VirtualBox (旧版)
-                    skCrypt("Xen"),                 // Xen
-                    skCrypt("Microsoft Corporation"), // Hyper-V
-                    skCrypt("Parallels"),           // Parallels
-                    skCrypt("QEMU")                 // QEMU
+                    skCrypt("VMware"),
+                    skCrypt("innotek"),
+                    skCrypt("Xen"),
+                    skCrypt("Microsoft Corporation"),
+                    skCrypt("Parallels"),
+                    skCrypt("QEMU")
                 };
 
                 for (const char* vmMfr : vmManufacturers)
@@ -409,6 +361,7 @@ namespace AntiVM
                     if (strstr(manufacturer, vmMfr) != nullptr)
                     {
                         RegCloseKey(hKey);
+                        std::cout << "[AntiVM] DETECTED VM Manufacturer: " << manufacturer << std::endl;
                         Detail::g_detectedVM = std::string(skCrypt("VM Manufacturer: ")) + manufacturer;
                         Detail::g_vmDetected = true;
                         return true;
@@ -417,35 +370,20 @@ namespace AntiVM
             }
             RegCloseKey(hKey);
         }
+        std::cout << "[AntiVM] No VM manufacturer detected" << std::endl;
         return false;
     }
 
-    /**
-     * @brief 获取虚拟机检测状态
-     * 
-     * @return true 已检测到虚拟机
-     * @return false 未检测到虚拟机
-     */
     inline bool IsVMDetected()
     {
         return Detail::g_vmDetected;
     }
 
-    /**
-     * @brief 获取检测到的虚拟机信息
-     * 
-     * @return std::string 虚拟机信息字符串
-     */
     inline std::string GetDetectedVM()
     {
         return Detail::g_detectedVM;
     }
 
-    /**
-     * @brief 执行所有虚拟机检测
-     * 
-     * 依次调用所有检测方法进行全面的虚拟机检测
-     */
     inline void RunAllChecks()
     {
         CheckVMProcesses();
@@ -459,17 +397,38 @@ namespace AntiVM
         CheckSystemManufacturer();
     }
 
-    /**
-     * @brief 检测是否运行在虚拟机中
-     * 
-     * 执行所有检测并返回结果
-     * 
-     * @return true 运行在虚拟机中
-     * @return false 未运行在虚拟机中
-     */
     inline bool IsRunningInVM()
     {
-        RunAllChecks();
+        std::cout << "[AntiVM] Starting VM detection checks..." << std::endl;
+        
+        std::cout << "[AntiVM] Check 1: VM Processes..." << std::endl;
+        if (CheckVMProcesses()) { std::cout << "[AntiVM] RESULT: VM detected by processes!" << std::endl; return true; }
+        
+        std::cout << "[AntiVM] Check 2: VM Registry..." << std::endl;
+        if (CheckVMRegistry()) { std::cout << "[AntiVM] RESULT: VM detected by registry!" << std::endl; return true; }
+        
+        std::cout << "[AntiVM] Check 3: CPUID..." << std::endl;
+        if (CheckCPUID()) { std::cout << "[AntiVM] RESULT: VM detected by CPUID!" << std::endl; return true; }
+        
+        std::cout << "[AntiVM] Check 4: VM Drivers..." << std::endl;
+        if (CheckVMDrivers()) { std::cout << "[AntiVM] RESULT: VM detected by drivers!" << std::endl; return true; }
+        
+        std::cout << "[AntiVM] Check 5: VM MAC Address..." << std::endl;
+        if (CheckVMMacAddress()) { std::cout << "[AntiVM] RESULT: VM detected by MAC!" << std::endl; return true; }
+        
+        std::cout << "[AntiVM] Check 6: VM Disk Size..." << std::endl;
+        if (CheckVMDiskSize()) { std::cout << "[AntiVM] RESULT: VM detected by disk size!" << std::endl; return true; }
+        
+        std::cout << "[AntiVM] Check 7: VM Files..." << std::endl;
+        if (CheckVMFiles()) { std::cout << "[AntiVM] RESULT: VM detected by files!" << std::endl; return true; }
+        
+        std::cout << "[AntiVM] Check 8: Wine..." << std::endl;
+        if (CheckWine()) { std::cout << "[AntiVM] RESULT: Wine detected!" << std::endl; return true; }
+        
+        std::cout << "[AntiVM] Check 9: System Manufacturer..." << std::endl;
+        if (CheckSystemManufacturer()) { std::cout << "[AntiVM] RESULT: VM detected by manufacturer!" << std::endl; return true; }
+        
+        std::cout << "[AntiVM] All checks passed - NOT running in VM" << std::endl;
         return Detail::g_vmDetected;
     }
 }

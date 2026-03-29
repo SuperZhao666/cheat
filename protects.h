@@ -84,6 +84,7 @@ inline void SpyPrograms()
             if (IsProcessRunning(_T(proc)))
             {
                 std::cout << E("[Security] Detected suspicious process: ") << proc << std::endl;
+                system("pause");
                 ExitProcess(0);
             }
         }
@@ -94,25 +95,25 @@ inline void SpyPrograms()
 inline void findwind()
 {
     const char* windowTitles[] = {
-        E("OllyDbg"),
-        E("x64dbg"),
-        E("x32dbg"),
-        E("IDA"),
-        E("IDA Pro"),
-        E("WinDbg"),
-        E("Cheat Engine"),
-        E("Process Hacker"),
-        E("Process Monitor"),
-        E("Process Explorer"),
-        E("Wireshark"),
-        E("Fiddler"),
-        E("HTTP Debugger"),
-        E("Burp Suite"),
-        E("dnSpy"),
-        E("Scylla"),
-        E("PE-bear"),
-        E("CFF Explorer"),
-        E("Resource Hacker")
+        "OllyDbg",
+        "x64dbg",
+        "x32dbg",
+        "IDA",
+        "IDA Pro",
+        "WinDbg",
+        "Cheat Engine",
+        "Process Hacker",
+        "Process Monitor",
+        "Process Explorer",
+        "Wireshark",
+        "Fiddler",
+        "HTTP Debugger",
+        "Burp Suite",
+        "dnSpy",
+        "Scylla",
+        "PE-bear",
+        "CFF Explorer",
+        "Resource Hacker"
     };
 
     while (true)
@@ -122,7 +123,8 @@ inline void findwind()
             HWND hwnd = FindWindowA(NULL, title);
             if (hwnd != NULL)
             {
-                std::cout << E("[Security] Detected suspicious window: ") << title << std::endl;
+                std::cout << "[Security] DETECTED suspicious window: " << title << std::endl;
+                system("pause");
                 ExitProcess(0);
             }
         }
@@ -137,6 +139,7 @@ inline void vmdedect()
         if (AntiVM::IsRunningInVM())
         {
             std::cout << E("[Security] Virtual machine detected: ") << AntiVM::GetDetectedVM() << std::endl;
+            system("pause");
             ExitProcess(0);
         }
         Sleep(5000);
@@ -169,6 +172,7 @@ inline void driverdetect()
                     if (_stricmp(pe32.szExeFile, driver) == 0)
                     {
                         std::cout << E("[Security] Detected suspicious driver: ") << driver << std::endl;
+                        system("pause");
                         CloseHandle(hSnapshot);
                         ExitProcess(0);
                     }
@@ -184,18 +188,21 @@ inline void DebugControl()
     if (AntiDebug::CheckPEB())
     {
         std::cout << E("[Security] Debugger detected via PEB") << std::endl;
+        system("pause");
         ExitProcess(0);
     }
     
     if (AntiDebug::CheckRemoteDebugger())
     {
         std::cout << E("[Security] Remote debugger detected") << std::endl;
+        system("pause");
         ExitProcess(0);
     }
     
     if (AntiDebug::CheckHardwareBreakpoints())
     {
         std::cout << E("[Security] Hardware breakpoints detected") << std::endl;
+        system("pause");
         ExitProcess(0);
     }
 }
@@ -205,24 +212,28 @@ inline void DebugControl2()
     if (AntiDebug::CheckDebugPort())
     {
         std::cout << E("[Security] Debug port detected") << std::endl;
+        system("pause");
         ExitProcess(0);
     }
     
     if (AntiDebug::CheckProcessDebugObject())
     {
         std::cout << E("[Security] Debug object detected") << std::endl;
+        system("pause");
         ExitProcess(0);
     }
     
     if (AntiDebug::CheckRDTSC())
     {
         std::cout << E("[Security] RDTSC anomaly detected") << std::endl;
+        system("pause");
         ExitProcess(0);
     }
     
     if (AntiDebug::CheckParentProcess())
     {
         std::cout << E("[Security] Suspicious parent process detected") << std::endl;
+        system("pause");
         ExitProcess(0);
     }
 }

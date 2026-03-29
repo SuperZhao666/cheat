@@ -1,0 +1,13 @@
+﻿root = true
+# 所有文件统一规则
+[*]
+charset = utf-8-bom  # 强制UTF-8 with BOM编码，解决C4819警告
+end_of_line = crlf    # 行尾用Windows标准的CR LF
+indent_style = space
+indent_size = 4
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+# C/C++文件专属规则
+[*.{cpp,c,h,hpp,cc}]
+charset = utf-8-bom

@@ -4,6 +4,7 @@
 #include <vector>
 #include <string>
 #include <cstdint>
+#include <atomic>
 #include "../skStr.h"
 
 namespace MemoryProtection
@@ -21,6 +22,7 @@ namespace MemoryProtection
         inline std::vector<ProtectedSection> g_protectedSections;
         inline bool g_initialized = false;
         inline bool g_tampered = false;
+        inline std::atomic<bool> g_running{true};
     }
 
     inline uint32_t CalculateCRC32(const void* data, SIZE_T size)
@@ -191,7 +193,7 @@ namespace MemoryProtection
 
     inline void IntegrityCheckThread()
     {
-        while (true)
+        while (Detail::g_running.load())
         {
             if (!CheckMemoryIntegrity())
             {
@@ -201,8 +203,14 @@ namespace MemoryProtection
         }
     }
 
+    inline void StopIntegrityMonitor()
+    {
+        Detail::g_running.store(false);
+    }
+
     inline void StartIntegrityMonitor()
     {
+        Detail::g_running.store(true);
         InitializeCodeProtection();
         CreateThread(nullptr, 0, (LPTHREAD_START_ROUTINE)IntegrityCheckThread, nullptr, 0, nullptr);
     }
